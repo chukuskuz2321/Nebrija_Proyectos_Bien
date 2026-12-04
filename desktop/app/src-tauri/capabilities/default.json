@@ -19,6 +19,16 @@
     "core:window:allow-set-size",
     "core:window:allow-set-always-on-bottom",
     "notification:default",
-    "autostart:default"
+    "autostart:default",
+    "allow-start-desktop-browser-login",
+    "allow-cancel-desktop-browser-login",
+    "allow-send-desktop-notification",
+    "allow-open-widget-window",
+    "allow-close-widget-window",
+    "allow-set-widget-pinned",
+    "allow-resize-widget-window",
+    "allow-focus-main-window",
+    "allow-is-autostart-enabled",
+    "allow-set-autostart-enabled"
   ]
 }

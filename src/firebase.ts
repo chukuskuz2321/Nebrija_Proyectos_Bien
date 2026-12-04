@@ -9,7 +9,13 @@ import {
   onAuthStateChanged,
   User,
 } from 'firebase/auth';
-import { isTauriDesktopApp, startDesktopBrowserLogin } from './services/desktopBridge';
+import {
+  isTauriDesktopApp,
+  generateDesktopAuthSessionId,
+  copyTextToClipboard,
+  setDesktopLoginPrompt,
+  PRODUCTION_WEB_URL,
+} from './services/desktopBridge';
 import {
   getFirestore,
   collection,
@@ -173,43 +179,172 @@ export const initAuth = (
 // Used by /desktop-auth inside the user's real Chrome/Edge browser to relay Google tokens back to Windows App
 export const signInWithGoogleForDesktopRelay = async (
   mode: 'account' | 'drive'
-): Promise<{ idToken: string | null; accessToken: string | null }> => {
+): Promise<{ uid: string; idToken: string | null; accessToken: string | null }> => {
   const provider = mode === 'drive' ? driveProvider : accountProvider;
   const result = await signInWithPopup(auth, provider);
   const credential = GoogleAuthProvider.credentialFromResult(result);
   return {
+    uid: result.user.uid,
     idToken: credential?.idToken || null,
     accessToken: credential?.accessToken || null,
   };
 };
+
+export async function publishDesktopAuthSessionToFirestore(params: {
+  id: string;
+  uid: string;
+  idToken: string;
+  accessToken: string;
+  mode: 'account' | 'drive';
+}): Promise<boolean> {
+  if (!auth.currentUser || !auth.currentUser.emailVerified) return false;
+  const sessionId = params.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (sessionId.length < 32) return false;
+  const path = `desktop_auth_sessions/${sessionId}`;
+  try {
+    await setDoc(doc(db, 'desktop_auth_sessions', sessionId), {
+      id: sessionId,
+      uid: auth.currentUser.uid,
+      idToken: (params.idToken || '').slice(0, 4096),
+      accessToken: (params.accessToken || '').slice(0, 4096),
+      mode: params.mode === 'drive' ? 'drive' : 'account',
+      createdAt: serverTimestamp(),
+    });
+    return true;
+  } catch (error) {
+    logFirestoreError(error, OperationType.CREATE, path);
+    return false;
+  }
+}
+
+export async function consumeDesktopAuthSessionFromFirestore(sessionId: string): Promise<void> {
+  if (!auth.currentUser || !sessionId || sessionId.length < 32) return;
+  try {
+    await deleteDoc(doc(db, 'desktop_auth_sessions', sessionId));
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
+async function waitForDesktopCloudAuthSession(
+  mode: 'account' | 'drive'
+): Promise<{ sessionId: string; idToken: string; accessToken: string }> {
+  const sessionId = generateDesktopAuthSessionId();
+  const origin =
+    typeof window !== 'undefined' && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : PRODUCTION_WEB_URL;
+  const authUrl = `${origin}/desktop-auth?session=${encodeURIComponent(sessionId)}&mode=${mode}`;
+  const copiedAutomatically = await copyTextToClipboard(authUrl);
+
+  return await new Promise<{ sessionId: string; idToken: string; accessToken: string }>(
+    (resolve, reject) => {
+      let settled = false;
+      let unsubSnapshot: (() => void) | null = null;
+      let pollTimer: ReturnType<typeof setInterval> | null = null;
+      let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const cleanup = () => {
+        if (unsubSnapshot) {
+          unsubSnapshot();
+          unsubSnapshot = null;
+        }
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+        if (timeoutTimer) {
+          clearTimeout(timeoutTimer);
+          timeoutTimer = null;
+        }
+        setDesktopLoginPrompt(null, null);
+      };
+
+      const finishOk = (idToken: string, accessToken: string) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve({ sessionId, idToken, accessToken });
+      };
+
+      const finishCancel = (reason: string) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        const cancelErr = new Error(reason) as Error & { code?: string };
+        cancelErr.code = 'auth/desktop-browser-cancelled';
+        reject(cancelErr);
+      };
+
+      setDesktopLoginPrompt(
+        {
+          sessionId,
+          authUrl,
+          mode,
+          copiedAutomatically,
+        },
+        () => finishCancel('Inicio de sesion desde el navegador cancelado.')
+      );
+
+      const sessionRef = doc(db, 'desktop_auth_sessions', sessionId);
+
+      const handleDocData = (data: Record<string, unknown> | undefined) => {
+        if (!data) return;
+        const idToken = typeof data.idToken === 'string' ? data.idToken : '';
+        const accessToken = typeof data.accessToken === 'string' ? data.accessToken : '';
+        if (idToken.length >= 10 || accessToken.length >= 10) {
+          finishOk(idToken, accessToken);
+        }
+      };
+
+      unsubSnapshot = onSnapshot(
+        sessionRef,
+        (snap) => {
+          if (snap.exists()) {
+            handleDocData(snap.data() as Record<string, unknown>);
+          }
+        },
+        () => {
+          // Ignore transient listener error; poller also checks
+        }
+      );
+
+      pollTimer = setInterval(async () => {
+        if (settled) return;
+        try {
+          const snap = await getDocFromServer(sessionRef);
+          if (snap.exists()) {
+            handleDocData(snap.data() as Record<string, unknown>);
+          }
+        } catch {
+          // Ignore poll error while waiting
+        }
+      }, 2200);
+
+      timeoutTimer = setTimeout(() => {
+        finishCancel(
+          'Tiempo agotado esperando el inicio de sesion en tu navegador. Pulsa Continuar con Google para generar un nuevo enlace.'
+        );
+      }, 240000);
+    }
+  );
+}
 
 // Primary Social-Network Account Sign-In with Google (NO Drive scopes, instant 1-click)
 export const signInWithGoogleAccount = async (): Promise<{ user: User }> => {
   try {
     isSigningIn = true;
 
-    // 1. Inside Windows Desktop App (Tauri v2): authenticate via user's real system browser (Chrome/Edge)
+    // 1. Inside Windows Desktop App (Tauri v2): ACL-independent browser link + real-time Firestore session relay
     if (isTauriDesktopApp()) {
-      const desktopRes = await startDesktopBrowserLogin('account');
-      if (desktopRes.status === 'ok') {
-        const { idToken, accessToken } = desktopRes.data;
-        if (!idToken && !accessToken) {
-          throw new Error('No se recibieron credenciales de Google desde el navegador.');
-        }
-        const credential = GoogleAuthProvider.credential(idToken || null, accessToken || null);
-        const result = await signInWithCredential(auth, credential);
-        return { user: result.user };
+      const { sessionId, idToken, accessToken } = await waitForDesktopCloudAuthSession('account');
+      if (!idToken && !accessToken) {
+        throw new Error('No se recibieron credenciales de Google desde el navegador.');
       }
-      if (desktopRes.status === 'cancelled') {
-        const cancelErr = new Error(desktopRes.reason || 'Inicio de sesion cancelado') as Error & {
-          code?: string;
-        };
-        cancelErr.code = 'auth/desktop-browser-cancelled';
-        throw cancelErr;
-      }
-      // Older .exe build without loopback command: redirect cleanly instead of crashing on blocked popup
-      await signInWithRedirect(auth, accountProvider);
-      return await new Promise<{ user: User }>(() => {});
+      const credential = GoogleAuthProvider.credential(idToken || null, accessToken || null);
+      const result = await signInWithCredential(auth, credential);
+      void consumeDesktopAuthSessionFromFirestore(sessionId);
+      return { user: result.user };
     }
 
     // 2. Standard web browser: popup with automatic redirect fallback if popups are blocked
@@ -241,26 +376,15 @@ export const googleSignIn = async (): Promise<{ user: User; accessToken: string 
     isSigningIn = true;
 
     if (isTauriDesktopApp()) {
-      const desktopRes = await startDesktopBrowserLogin('drive');
-      if (desktopRes.status === 'ok') {
-        const { idToken, accessToken } = desktopRes.data;
-        if (!accessToken) {
-          throw new Error('No se obtuvo el token de acceso de Google Drive.');
-        }
-        const credential = GoogleAuthProvider.credential(idToken || null, accessToken);
-        const result = await signInWithCredential(auth, credential);
-        cachedAccessToken = accessToken;
-        return { user: result.user, accessToken };
+      const { sessionId, idToken, accessToken } = await waitForDesktopCloudAuthSession('drive');
+      if (!accessToken) {
+        throw new Error('No se obtuvo el token de acceso de Google Drive.');
       }
-      if (desktopRes.status === 'cancelled') {
-        const cancelErr = new Error(desktopRes.reason || 'Conexion con Google Drive cancelada') as Error & {
-          code?: string;
-        };
-        cancelErr.code = 'auth/desktop-browser-cancelled';
-        throw cancelErr;
-      }
-      await signInWithRedirect(auth, driveProvider);
-      return await new Promise<{ user: User; accessToken: string } | null>(() => {});
+      const credential = GoogleAuthProvider.credential(idToken || null, accessToken);
+      const result = await signInWithCredential(auth, credential);
+      cachedAccessToken = accessToken;
+      void consumeDesktopAuthSessionFromFirestore(sessionId);
+      return { user: result.user, accessToken };
     }
 
     try {

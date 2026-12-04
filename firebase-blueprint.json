@@ -74,6 +74,46 @@
       },
       "required": ["uid", "widgets", "notifications", "updatedAt"]
     },
+    "DesktopAuthSession": {
+      "title": "DesktopAuthSession",
+      "description": "One-time high-entropy capability token relay for Windows Desktop App external browser Google OAuth login (direct get only, never listable, destroyed immediately upon consumption).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "idToken": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4096
+        },
+        "accessToken": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4096
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["account", "drive"],
+          "minLength": 5,
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "idToken", "accessToken", "mode", "createdAt"]
+    },
     "Project": {
       "title": "Project",
       "description": "Collaborative computer science project discoverable in Explorar Proyectos with optional password protection.",
@@ -489,6 +529,10 @@
     "/users/{userId}/private/{prefId}": {
       "schema": "UserDesktopPreferences",
       "description": "Strictly owner-only desktop widget configurations and Windows notification preferences."
+    },
+    "/desktop_auth_sessions/{sessionId}": {
+      "schema": "DesktopAuthSession",
+      "description": "One-time capability-token relay for Windows Desktop App external browser Google sign-in (direct get only, never listable)."
     },
     "/projects/{projectId}": {
       "schema": "Project",

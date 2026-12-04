@@ -81,6 +81,21 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    // 1C. DesktopAuthSession Blueprint (One-time capability-token relay for Windows Desktop App browser login)
+    function isValidDesktopAuthSession(data) {
+      return data.keys().hasAll(['id', 'uid', 'idToken', 'accessToken', 'mode', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'idToken', 'accessToken', 'mode', 'createdAt']) &&
+        data.id is string && data.id.size() >= 32 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uid == request.auth.uid &&
+        data.idToken is string && data.idToken.size() <= 4096 &&
+        data.accessToken is string && data.accessToken.size() <= 4096 &&
+        (data.idToken.size() >= 10 || data.accessToken.size() >= 10) &&
+        data.mode is string && data.mode.size() >= 5 && data.mode.size() <= 10 &&
+        (data.mode == 'account' || data.mode == 'drive') &&
+        data.createdAt is timestamp;
+    }
+
     // 2. Project Blueprint (Multi-member + Explorar Proyectos)
     function isValidProject(data) {
       return data.keys().hasAll([
@@ -388,6 +403,18 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['widgets', 'notifications', 'updatedAt']);
         allow delete: if isVerified() && isValidId(userId) && prefId == 'desktop_prefs' && (request.auth.uid == userId || isAdmin());
       }
+    }
+
+    // /desktop_auth_sessions/{sessionId} — One-time capability-token relay for Windows Desktop App browser login (Direct get only, never listable)
+    match /desktop_auth_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && sessionId.size() >= 32;
+      allow list: if false;
+      allow create: if isVerified() && isValidId(sessionId) && sessionId.size() >= 32 &&
+        isValidDesktopAuthSession(incoming()) &&
+        incoming().id == sessionId &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(sessionId) && (existing().uid == request.auth.uid || isAdmin());
     }
 
     // /invitations/{invitationId} — Real-Time Project Invitations

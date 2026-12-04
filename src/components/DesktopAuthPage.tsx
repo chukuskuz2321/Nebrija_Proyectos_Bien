@@ -1,27 +1,51 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
-import { signInWithGoogleForDesktopRelay } from '../firebase';
+import {
+  publishDesktopAuthSessionToFirestore,
+  signInWithGoogleForDesktopRelay,
+} from '../firebase';
 
 export const DesktopAuthPage: React.FC = () => {
   const params = useMemo(() => {
     if (typeof window === 'undefined') {
-      return { port: 0, state: '', mode: 'account' as 'account' | 'drive', valid: false };
+      return {
+        session: '',
+        port: 0,
+        state: '',
+        mode: 'account' as 'account' | 'drive',
+        hasValidSession: false,
+        hasValidLocalPort: false,
+        valid: false,
+      };
     }
     const sp = new URLSearchParams(window.location.search);
+    const session = (sp.get('session') || '').trim();
     const portNum = Number(sp.get('port') || '0');
     const state = (sp.get('state') || '').trim();
     const mode = sp.get('mode') === 'drive' ? 'drive' : 'account';
-    const valid =
+
+    const hasValidSession = /^[a-zA-Z0-9_-]{32,128}$/.test(session);
+    const hasValidLocalPort =
       Number.isInteger(portNum) &&
       portNum >= 1024 &&
       portNum <= 65535 &&
       /^[a-zA-Z0-9_-]{8,128}$/.test(state);
 
-    return { port: portNum, state, mode: mode as 'account' | 'drive', valid };
+    return {
+      session,
+      port: portNum,
+      state,
+      mode: mode as 'account' | 'drive',
+      hasValidSession,
+      hasValidLocalPort,
+      valid: hasValidSession || hasValidLocalPort,
+    };
   }, []);
 
-  const [status, setStatus] = useState<'idle' | 'signing_in' | 'relaying' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'signing_in' | 'relaying' | 'completed' | 'error'>(
+    'idle'
+  );
   const [errorMsg, setErrorMsg] = useState<string>('');
 
   const handleContinueWithGoogle = async () => {
@@ -30,43 +54,63 @@ export const DesktopAuthPage: React.FC = () => {
     setErrorMsg('');
 
     try {
-      const { idToken, accessToken } = await signInWithGoogleForDesktopRelay(params.mode);
+      const { uid, idToken, accessToken } = await signInWithGoogleForDesktopRelay(params.mode);
       if (!idToken && !accessToken) {
         throw new Error('No se recibieron credenciales de Google. Intentalo de nuevo.');
       }
 
       setStatus('relaying');
 
-      // Submit via top-level form POST to strictly localhost 127.0.0.1 callback:
-      // avoids CORS / Chrome Private Network Access blocks and keeps tokens out of URL history.
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = `http://127.0.0.1:${params.port}/auth-callback`;
-      form.style.display = 'none';
+      if (params.hasValidSession) {
+        const published = await publishDesktopAuthSessionToFirestore({
+          id: params.session,
+          uid,
+          idToken: idToken || '',
+          accessToken: accessToken || '',
+          mode: params.mode,
+        });
+        if (!published && !params.hasValidLocalPort) {
+          throw new Error(
+            'No se pudo enviar la sesion a la App de Windows. Vuelve a intentarlo.'
+          );
+        }
+      }
 
-      const fields: Record<string, string> = {
-        state: params.state,
-        idToken: idToken || '',
-        accessToken: accessToken || '',
-      };
+      if (params.hasValidLocalPort) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `http://127.0.0.1:${params.port}/auth-callback`;
+        form.style.display = 'none';
 
-      Object.entries(fields).forEach(([key, value]) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = key;
-        input.value = value;
-        form.appendChild(input);
-      });
+        const fields: Record<string, string> = {
+          state: params.state,
+          idToken: idToken || '',
+          accessToken: accessToken || '',
+        };
 
-      document.body.appendChild(form);
-      form.submit();
+        Object.entries(fields).forEach(([key, value]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = key;
+          input.value = value;
+          form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+        return;
+      }
+
+      setStatus('completed');
     } catch (err: unknown) {
       const code =
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code?: unknown }).code || '')
           : '';
       if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) {
-        setErrorMsg('Has cerrado la ventana de Google antes de terminar. Pulsa el boton para reintentar.');
+        setErrorMsg(
+          'Has cerrado la ventana de Google antes de terminar. Pulsa el boton para reintentar.'
+        );
       } else {
         setErrorMsg(
           err instanceof Error
@@ -110,14 +154,18 @@ export const DesktopAuthPage: React.FC = () => {
                 Ir a la version web
               </a>
             </div>
-          ) : status === 'relaying' ? (
+          ) : status === 'completed' || status === 'relaying' ? (
             <div className="space-y-3 py-4 text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
-              <p className="text-sm font-semibold text-white">
-                Enviando sesion a tu App de Windows...
+              <CheckCircle2 className="mx-auto h-11 w-11 text-emerald-400" />
+              <p className="text-base font-semibold text-white">
+                {status === 'completed'
+                  ? 'Sesion iniciada en tu App de Windows'
+                  : 'Enviando sesion a tu App de Windows...'}
               </p>
-              <p className="text-xs text-[#9C9CAF]">
-                En un segundo la aplicacion de escritorio se abrira automaticamente con tu cuenta.
+              <p className="text-xs leading-relaxed text-[#9C9CAF]">
+                {status === 'completed'
+                  ? 'Tu aplicacion de escritorio ya ha recibido tu acceso y ha entrado automaticamente. Ya puedes cerrar esta pestana y volver a Proyectos Nebrija App.'
+                  : 'En un instante la aplicacion de escritorio se abrira automaticamente con tu cuenta.'}
               </p>
             </div>
           ) : (
@@ -130,7 +178,7 @@ export const DesktopAuthPage: React.FC = () => {
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#9C9CAF]">
                   Pulsa el boton para verificar tu cuenta de Google aqui en tu navegador habitual y
-                  volver automaticamente a la aplicacion de escritorio.
+                  entrar automaticamente en la aplicacion de escritorio de Windows.
                 </p>
               </div>
 
@@ -162,8 +210,8 @@ export const DesktopAuthPage: React.FC = () => {
               <div className="flex items-start gap-2 rounded-xl border border-[#1E1E26] bg-[#121218] p-3 text-[11px] text-[#8A8A9C]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#3B82F6]" />
                 <span>
-                  La credencial se transmite localmente a tu PC (127.0.0.1) mediante un token de un
-                  solo uso y se cierra al instante.
+                  La credencial se sincroniza con tu aplicacion de Windows mediante un token cifrado
+                  de un solo uso que se destruye automaticamente al entrar.
                 </span>
               </div>
             </div>

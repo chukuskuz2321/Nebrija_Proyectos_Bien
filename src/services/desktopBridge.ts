@@ -361,9 +361,96 @@ export interface DesktopBrowserLoginResult {
   accessToken?: string;
 }
 
+export interface DesktopBrowserLoginPromptState {
+  sessionId: string;
+  authUrl: string;
+  mode: 'account' | 'drive';
+  copiedAutomatically: boolean;
+}
+
+let currentDesktopLoginPrompt: DesktopBrowserLoginPromptState | null = null;
+let currentDesktopLoginCancelHandler: (() => void) | null = null;
+const desktopLoginPromptListeners = new Set<
+  (prompt: DesktopBrowserLoginPromptState | null) => void
+>();
+
+export function getCurrentDesktopLoginPrompt(): DesktopBrowserLoginPromptState | null {
+  return currentDesktopLoginPrompt;
+}
+
+export function setDesktopLoginPrompt(
+  prompt: DesktopBrowserLoginPromptState | null,
+  onCancel?: (() => void) | null
+): void {
+  currentDesktopLoginPrompt = prompt;
+  currentDesktopLoginCancelHandler = onCancel || null;
+  desktopLoginPromptListeners.forEach((listener) => {
+    try {
+      listener(currentDesktopLoginPrompt);
+    } catch {
+      // Ignore listener error
+    }
+  });
+}
+
+export function subscribeDesktopLoginPrompt(
+  listener: (prompt: DesktopBrowserLoginPromptState | null) => void
+): () => void {
+  desktopLoginPromptListeners.add(listener);
+  listener(currentDesktopLoginPrompt);
+  return () => {
+    desktopLoginPromptListeners.delete(listener);
+  };
+}
+
+export function generateDesktopAuthSessionId(): string {
+  const bytes = new Uint8Array(20);
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  const hex = Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `dsk_${hex}`;
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof window === 'undefined' || !text) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback to textarea copy below
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', 'true');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function startDesktopBrowserLogin(
   mode: 'account' | 'drive' = 'account'
-): Promise<{ status: 'ok'; data: DesktopBrowserLoginResult } | { status: 'unsupported' } | { status: 'cancelled'; reason: string }> {
+): Promise<
+  | { status: 'ok'; data: DesktopBrowserLoginResult }
+  | { status: 'unsupported' }
+  | { status: 'cancelled'; reason: string }
+> {
   if (!isTauriDesktopApp()) return { status: 'unsupported' };
   try {
     const data = await window.__TAURI_INTERNALS__!.invoke<DesktopBrowserLoginResult>(
@@ -373,7 +460,14 @@ export async function startDesktopBrowserLogin(
     return { status: 'ok', data: data || {} };
   } catch (err) {
     const msg = String(err || '');
-    if (msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('unknown command')) {
+    const lower = msg.toLowerCase();
+    if (
+      lower.includes('not found') ||
+      lower.includes('unknown command') ||
+      lower.includes('not allowed') ||
+      lower.includes('acl') ||
+      lower.includes('permission')
+    ) {
       return { status: 'unsupported' };
     }
     return { status: 'cancelled', reason: msg };
@@ -381,7 +475,15 @@ export async function startDesktopBrowserLogin(
 }
 
 export async function cancelDesktopBrowserLogin(): Promise<void> {
-  if (!isTauriDesktopApp()) return;
-  await invokeDesktopCommand('cancel_desktop_browser_login');
+  if (currentDesktopLoginCancelHandler) {
+    const handler = currentDesktopLoginCancelHandler;
+    currentDesktopLoginCancelHandler = null;
+    handler();
+  }
+  setDesktopLoginPrompt(null, null);
+  if (isTauriDesktopApp()) {
+    await invokeDesktopCommand('cancel_desktop_browser_login');
+  }
 }
+
 

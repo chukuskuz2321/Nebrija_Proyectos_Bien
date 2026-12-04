@@ -151,6 +151,8 @@ import { DesktopWidgetCard } from './components/DesktopWidgetCard';
 import {
   cancelDesktopBrowserLogin,
   closeDesktopWidgetWindow,
+  copyTextToClipboard,
+  DesktopBrowserLoginPromptState,
   focusMainDesktopWindow,
   isTauriDesktopApp,
   loadLocalDesktopPrefs,
@@ -159,6 +161,7 @@ import {
   saveLocalDesktopPrefs,
   sendDesktopNotification,
   setDesktopWidgetPinned,
+  subscribeDesktopLoginPrompt,
   triggerWindowsInstallerDownload,
 } from './services/desktopBridge';
 
@@ -385,8 +388,52 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // 6 Animated Bento Onboarding Cards (Never blocks public homepage for Google OAuth Verification)
-  const [showOnboarding, setShowOnboarding] = useState<boolean>(false);
+  // 6 Animated Bento Onboarding Cards (Shown automatically the first time a user visits the web or opens the app)
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const path = window.location.pathname.toLowerCase();
+      if (
+        path === '/desktop-auth' ||
+        path === '/widget' ||
+        path === '/privacidad' ||
+        path === '/terminos'
+      ) {
+        return false;
+      }
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('modo') === 'profesor') return false;
+      if (localStorage.getItem('chikihub_logged_user')) return false;
+      return localStorage.getItem('chikihub_onboarding_seen_v4') !== 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  // Desktop Browser Login Relay Prompt State (ACL-independent real-time Firestore relay)
+  const [desktopLoginPrompt, setDesktopLoginPromptState] =
+    useState<DesktopBrowserLoginPromptState | null>(null);
+  const [copiedDesktopAuthLink, setCopiedDesktopAuthLink] = useState<boolean>(false);
+
+  useEffect(() => {
+    return subscribeDesktopLoginPrompt((prompt) => {
+      setDesktopLoginPromptState(prompt);
+      if (prompt?.copiedAutomatically) {
+        setCopiedDesktopAuthLink(true);
+        window.setTimeout(() => setCopiedDesktopAuthLink(false), 3200);
+      } else {
+        setCopiedDesktopAuthLink(false);
+      }
+    });
+  }, []);
+
+  const handleCopyDesktopAuthUrl = useCallback(async (url: string) => {
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      setCopiedDesktopAuthLink(true);
+      window.setTimeout(() => setCopiedDesktopAuthLink(false), 2600);
+    }
+  }, []);
 
   // Student Account Session
   const [currentUser, setCurrentUser] = useState<StudentAccount | null>(null);
@@ -3824,12 +3871,12 @@ export default function App() {
     );
   }
 
-  // 1. INTERACTIVE 6-CARD ANIMATED BENTO TOUR (Triggered on click or post-registration)
-  if (showOnboarding) {
+  // 1. INTERACTIVE 6-CARD ANIMATED BENTO TOUR (Shown automatically the first time you open the web or app)
+  if (showOnboarding && !currentUser) {
     return (
       <ChikiOnboardingModal
         onComplete={() => {
-          localStorage.setItem('chikihub_onboarding_seen_v3', 'true');
+          localStorage.setItem('chikihub_onboarding_seen_v4', 'true');
           setShowOnboarding(false);
         }}
       />
@@ -3903,13 +3950,6 @@ export default function App() {
               <span className="hidden sm:inline">
                 {isTauriDesktopApp() ? 'Widgets PC' : 'App Windows (.exe)'}
               </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowOnboarding(true)}
-              className="hidden md:inline-flex px-3.5 py-2 text-xs font-mono border border-[#2A2A35] bg-[#121218] hover:border-white text-[#D4D4DC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Ver Presentación (6)
             </button>
             <button
               type="button"
@@ -4004,14 +4044,6 @@ export default function App() {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowOnboarding(true)}
-                    className="h-10 px-4 border border-[#3B82F6] bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 text-[#60A5FA] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Ver Tour Interactivo (6 Tarjetas)</span>
-                  </button>
                   <a
                     href="/privacidad"
                     onClick={(e) => {
@@ -4154,7 +4186,7 @@ export default function App() {
                         <RefreshCw className="w-4 h-4 animate-spin" />
                         <span>
                           {isTauriDesktopApp()
-                            ? 'Esperando confirmacion en tu navegador...'
+                            ? 'Esperando confirmacion desde tu navegador...'
                             : 'Conectando con Google...'}
                         </span>
                       </>
@@ -4183,18 +4215,55 @@ export default function App() {
                     )}
                   </button>
 
-                  {isTauriDesktopApp() && isGoogleLoggingIn && (
-                    <div className="flex items-center justify-between gap-3 border border-[#3B82F6]/35 bg-[#3B82F6]/10 px-3.5 py-2.5 text-xs text-[#BFDBFE]">
-                      <span>
-                        Se ha abierto tu navegador (Chrome/Edge). Completa el acceso con Google alli y la app iniciara sesion automaticamente.
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void cancelDesktopBrowserLogin()}
-                        className="shrink-0 border border-[#3B82F6]/40 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#3B82F6]/20 cursor-pointer"
-                      >
-                        Cancelar
-                      </button>
+                  {isTauriDesktopApp() && isGoogleLoggingIn && desktopLoginPrompt && (
+                    <div className="border border-[#3B82F6]/45 bg-[#0E1320] p-4 space-y-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#60A5FA]">
+                          {copiedDesktopAuthLink
+                            ? 'ENLACE COPIADO AL PORTAPAPELES'
+                            : 'ACCESO SEGURO DESDE TU NAVEGADOR'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void cancelDesktopBrowserLogin()}
+                          className="shrink-0 border border-[#3B82F6]/40 px-2.5 py-0.5 text-[11px] font-semibold text-[#BFDBFE] hover:bg-[#3B82F6]/20 hover:text-white cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+
+                      <p className="text-[#D4D4DC] leading-relaxed text-[11px]">
+                        Abre tu navegador habitual (Chrome, Edge, Brave...) y pega este enlace con{' '}
+                        <strong className="text-white font-mono">Ctrl + V</strong>. En cuanto
+                        inicies sesión con Google allí, esta aplicación entrará sola al instante:
+                      </p>
+
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          readOnly
+                          value={desktopLoginPrompt.authUrl}
+                          onFocus={(e) => e.currentTarget.select()}
+                          className="flex-1 h-9 px-2.5 bg-[#09090B] border border-[#2A2A35] font-mono text-[11px] text-[#93C5FD] focus:outline-none focus:border-[#3B82F6]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyDesktopAuthUrl(desktopLoginPrompt.authUrl)}
+                          className="h-9 px-3 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold text-[11px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        >
+                          {copiedDesktopAuthLink ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Copiado</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copiar link</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -6832,6 +6901,55 @@ export default function App() {
                 label="Iniciar sesión con Google ahora"
               />
 
+              {isTauriDesktopApp() && isGoogleLoggingIn && desktopLoginPrompt && (
+                <div className="border border-[#3B82F6]/45 bg-[#0E1320] p-3.5 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#60A5FA]">
+                      {copiedDesktopAuthLink
+                        ? 'ENLACE COPIADO AL PORTAPAPELES'
+                        : 'CONECTA DRIVE DESDE TU NAVEGADOR'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void cancelDesktopBrowserLogin()}
+                      className="shrink-0 border border-[#3B82F6]/40 px-2 py-0.5 text-[11px] font-semibold text-[#BFDBFE] hover:bg-[#3B82F6]/20 hover:text-white cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                  <p className="text-[#D4D4DC] leading-relaxed text-[11px]">
+                    Pega este enlace (<strong className="text-white font-mono">Ctrl + V</strong>) en
+                    tu navegador habitual y autoriza Google Drive:
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      readOnly
+                      value={desktopLoginPrompt.authUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="flex-1 h-9 px-2.5 bg-[#09090B] border border-[#2A2A35] font-mono text-[11px] text-[#93C5FD] focus:outline-none focus:border-[#3B82F6]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDesktopAuthUrl(desktopLoginPrompt.authUrl)}
+                      className="h-9 px-3 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold text-[11px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    >
+                      {copiedDesktopAuthLink ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copiar link</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {googlePromptModal.onContinueLocal && googlePromptModal.continueLocalLabel && (
                 <button
                   type="button"
@@ -6844,7 +6962,10 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setGooglePromptModal((prev) => ({ ...prev, isOpen: false }))}
+                onClick={() => {
+                  void cancelDesktopBrowserLogin();
+                  setGooglePromptModal((prev) => ({ ...prev, isOpen: false }));
+                }}
                 className="w-full h-9 text-xs text-[#8E8E9E] hover:text-white transition-colors cursor-pointer"
               >
                 {googlePromptModal.isFirstTime ? 'Más tarde' : 'Cancelar'}
