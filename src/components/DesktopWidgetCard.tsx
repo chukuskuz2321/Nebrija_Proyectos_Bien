@@ -103,8 +103,10 @@ export const DesktopWidgetCard: React.FC<DesktopWidgetCardProps> = ({
     const pending = base.filter((t) => t.status !== 'completed');
     const cleanMe = currentUsername.trim().toLowerCase();
     return pending.sort((a, b) => {
-      const aMine = (a.assigneeUsername || '').toLowerCase() === cleanMe ? 0 : 1;
-      const bMine = (b.assigneeUsername || '').toLowerCase() === cleanMe ? 0 : 1;
+      const aLow = (a.assigneeUsername || '').toLowerCase().trim();
+      const bLow = (b.assigneeUsername || '').toLowerCase().trim();
+      const aMine = aLow === cleanMe || aLow === 'all' || aLow === 'todos' ? 0 : 1;
+      const bMine = bLow === cleanMe || bLow === 'all' || bLow === 'todos' ? 0 : 1;
       if (aMine !== bMine) return aMine - bMine;
       const da = parseDateSafe(a.dueDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
       const db = parseDateSafe(b.dueDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
@@ -432,9 +434,11 @@ export const DesktopWidgetCard: React.FC<DesktopWidgetCardProps> = ({
             ) : (
               filteredTasks.slice(0, maxRows + 1).map((task) => {
                 const proj = projectMap.get(task.projectId);
+                const assigneeLow = (task.assigneeUsername || '').toLowerCase().trim();
+                const isGroupTask = assigneeLow === 'all' || assigneeLow === 'todos';
                 const isMine =
-                  (task.assigneeUsername || '').toLowerCase() ===
-                  currentUsername.trim().toLowerCase();
+                  isGroupTask ||
+                  assigneeLow === currentUsername.trim().toLowerCase();
                 return (
                   <div
                     key={task.id}
@@ -452,7 +456,7 @@ export const DesktopWidgetCard: React.FC<DesktopWidgetCardProps> = ({
                       <p className="truncate text-xs font-medium text-[#F2F2F7]">{task.title}</p>
                       <div className="mt-0.5 flex items-center gap-2 text-[10px] text-[#8A8A9C]">
                         <span className={isMine ? 'font-semibold text-[#60A5FA]' : ''}>
-                          @{task.assigneeUsername}
+                          {isGroupTask ? 'Todo el equipo (Grupal)' : `@${task.assigneeUsername}`}
                         </span>
                         {config.projectId === 'all' && proj && (
                           <span className="truncate">· {proj.name}</span>

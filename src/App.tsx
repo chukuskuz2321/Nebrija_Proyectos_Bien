@@ -120,6 +120,10 @@ import {
   uploadFileToGoogleDrive,
   exportGoogleWorkspaceFileBlob,
   parseGoogleDocId,
+  normalizeGoogleShareUrl,
+  buildGoogleSharingHelperUrl,
+  makeDriveFileSharedWithLink,
+  detectGoogleUrlPrivacyStatus,
   getFileExtension,
   getGoogleEditorKind,
   getGoogleEditorLabel,
@@ -512,9 +516,16 @@ export default function App() {
   const [newGoogleFileAssignee, setNewGoogleFileAssignee] = useState<string>('');
   const [newGoogleFileError, setNewGoogleFileError] = useState<string>('');
 
-  // Link Shared Google Doc/Sheet/Slide Modal
+  // Link Shared Google Doc/Sheet/Slide Modal & Private Link Detection Alert
   const [linkingDocItem, setLinkingDocItem] = useState<DocumentItem | null>(null);
   const [linkGoogleUrlInput, setLinkGoogleUrlInput] = useState<string>('');
+  const [privateDriveAlert, setPrivateDriveAlert] = useState<{
+    docId: string;
+    docTitle: string;
+    googleDocId: string;
+    helperUrl: string;
+    docItem: DocumentItem;
+  } | null>(null);
 
   // Modals for Project, Folder, Task, Notice
   const [showProjectModal, setShowProjectModal] = useState<boolean>(false);
@@ -1067,7 +1078,10 @@ export default function App() {
 
     for (const task of workspace.tasks) {
       if (task.status === 'completed' || !task.dueDate) continue;
-      if (task.assigneeUsername.toLowerCase().trim() !== unameLower) continue;
+      const taskAssigneeLow = task.assigneeUsername.toLowerCase().trim();
+      const isMyTaskOrGroup =
+        taskAssigneeLow === unameLower || taskAssigneeLow === 'all' || taskAssigneeLow === 'todos';
+      if (!isMyTaskOrGroup) continue;
       const proj = myProjects.find((p) => p.id === task.projectId);
       if (!proj) continue;
       const dueMs = new Date(task.dueDate).getTime();
@@ -1549,6 +1563,7 @@ export default function App() {
     const hasKnownExt = /\.(docx|doc|odt|xlsx|xls|ods|csv|pptx|ppt|odp)$/i.test(rawTitle);
     const finalTitle = hasKnownExt ? rawTitle : `${rawTitle}.${chosen.ext}`;
     const parsedId = parseGoogleDocId(rawUrl);
+    const normalizedUrl = normalizeGoogleShareUrl(rawUrl, newGoogleFileKind);
     const nowIso = new Date().toISOString();
 
     const newDoc: DocumentItem = {
@@ -1564,7 +1579,7 @@ export default function App() {
         newGoogleFileNotes.trim() ||
         `Documento compartido de ${chosen.label} vinculado al proyecto "${activeProject.name}".`,
       googleDocId: parsedId,
-      googleDocUrl: rawUrl,
+      googleDocUrl: normalizedUrl,
       assigneeUsername: newGoogleFileAssignee || currentUser?.username || 'grupo',
       assignedUsernames: [newGoogleFileAssignee || currentUser?.username || 'grupo'],
       status: 'draft',
@@ -1589,7 +1604,29 @@ export default function App() {
     await saveWorkspace(updatedWorkspace);
     await syncDocumentToFirestore(newDoc);
     setShowCreateGoogleFileModal(false);
-    showToast(`Archivo "${newDoc.title}" creado y vinculado a ${chosen.label}.`);
+
+    // Automatically try to unlock "Anyone with the link" if we have Drive token, or detect if the pasted URL is private
+    let autoUnlocked = false;
+    if (googleAccessToken && parsedId) {
+      autoUnlocked = await makeDriveFileSharedWithLink(parsedId, googleAccessToken, 'writer');
+    }
+    const privacyCheck = await detectGoogleUrlPrivacyStatus(rawUrl, parsedId, googleAccessToken);
+
+    if (!autoUnlocked && privacyCheck.isPrivate) {
+      const helperUrl = buildGoogleSharingHelperUrl(parsedId, newGoogleFileKind, normalizedUrl);
+      setPrivateDriveAlert({
+        docId: newDoc.id,
+        docTitle: newDoc.title,
+        googleDocId: parsedId,
+        helperUrl,
+        docItem: newDoc,
+      });
+      showToast(
+        `Aviso: El enlace de "${newDoc.title}" parece privado. Cámbialo a "Cualquier persona con el enlace" para que el grupo pueda entrar.`
+      );
+    } else {
+      showToast(`Archivo "${newDoc.title}" creado y vinculado a ${chosen.label}.`);
+    }
   };
 
   // Primary Personal Account Sign-In with Google (Social-Network Style, Instant Transition, Zero Refresh)
@@ -2382,6 +2419,31 @@ export default function App() {
 
         await saveWorkspace(updatedWorkspace);
         await syncDocumentToFirestore(updatedDoc);
+
+        // Verify if the newly created Drive file is publicly accessible by teammates with the link
+        const privacyCheck = await detectGoogleUrlPrivacyStatus(
+          created.googleDocUrl,
+          created.googleDocId,
+          googleAccessToken
+        );
+        if (privacyCheck.isPrivate) {
+          setPrivateDriveAlert({
+            docId: updatedDoc.id,
+            docTitle: updatedDoc.title,
+            googleDocId: created.googleDocId,
+            helperUrl: buildGoogleSharingHelperUrl(
+              created.googleDocId,
+              editorKind,
+              created.googleDocUrl
+            ),
+            docItem: updatedDoc,
+          });
+        } else {
+          showToast(
+            `"${updatedDoc.title}" subido a Google Drive y enlace compartido activado para todo el equipo.`
+          );
+        }
+
         window.open(created.googleDocUrl, '_blank', 'noopener,noreferrer');
       } catch (err: any) {
         showToast(err?.message || 'Error al abrir archivo en Google Drive.');
@@ -2404,29 +2466,22 @@ export default function App() {
     });
   };
 
-  // Save a linked Google Docs/Sheets/Slides URL on a file
+  // Save or edit a linked Google Docs/Sheets/Slides URL on a file
   const handleSaveLinkedGoogleUrl = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!workspace || !linkingDocItem || !linkGoogleUrlInput.trim()) return;
 
+    const rawInput = linkGoogleUrlInput.trim();
     const ext = linkingDocItem.extension || getFileExtension(linkingDocItem.title);
     const editorKind = getGoogleEditorKind(ext);
-    const parsedId = parseGoogleDocId(linkGoogleUrlInput);
-    let finalUrl = linkGoogleUrlInput.trim();
-    if (!finalUrl.startsWith('http')) {
-      if (editorKind === 'sheets') {
-        finalUrl = `https://docs.google.com/spreadsheets/d/${parsedId}/edit`;
-      } else if (editorKind === 'slides') {
-        finalUrl = `https://docs.google.com/presentation/d/${parsedId}/edit`;
-      } else {
-        finalUrl = `https://docs.google.com/document/d/${parsedId}/edit`;
-      }
-    }
+    const parsedId = parseGoogleDocId(rawInput);
+    const finalUrl = normalizeGoogleShareUrl(rawInput, editorKind);
 
     const updatedDoc: DocumentItem = {
       ...linkingDocItem,
       googleDocId: parsedId,
       googleDocUrl: finalUrl,
+      lastModifiedBy: currentUser?.username || linkingDocItem.lastModifiedBy,
       updatedAt: new Date().toISOString(),
     };
 
@@ -2436,7 +2491,7 @@ export default function App() {
       activities: appendProjectActivity(
         workspace,
         updatedDoc.projectId,
-        'enlazó Google Docs',
+        'actualizó enlace de Google en',
         updatedDoc.title,
         'google_link'
       ),
@@ -2446,8 +2501,28 @@ export default function App() {
     await syncDocumentToFirestore(updatedDoc);
     setLinkingDocItem(null);
     setLinkGoogleUrlInput('');
-    showToast(`Enlace de Google vinculado a "${updatedDoc.title}".`);
-    window.open(finalUrl, '_blank', 'noopener,noreferrer');
+
+    let autoUnlocked = false;
+    if (googleAccessToken && parsedId) {
+      autoUnlocked = await makeDriveFileSharedWithLink(parsedId, googleAccessToken, 'writer');
+    }
+    const privacyCheck = await detectGoogleUrlPrivacyStatus(rawInput, parsedId, googleAccessToken);
+
+    if (!autoUnlocked && privacyCheck.isPrivate) {
+      setPrivateDriveAlert({
+        docId: updatedDoc.id,
+        docTitle: updatedDoc.title,
+        googleDocId: parsedId,
+        helperUrl: buildGoogleSharingHelperUrl(parsedId, editorKind, finalUrl),
+        docItem: updatedDoc,
+      });
+      showToast(
+        `Enlace guardado para "${updatedDoc.title}". Revisa que en Google Drive esté en "Cualquier persona con el enlace".`
+      );
+    } else {
+      setPrivateDriveAlert((prev) => (prev?.docId === updatedDoc.id ? null : prev));
+      showToast(`Enlace compartido de Google actualizado en "${updatedDoc.title}" para todo el grupo.`);
+    }
   };
 
   // Extract / Download a Single File
@@ -2719,36 +2794,66 @@ export default function App() {
     await saveWorkspace(updatedWorkspace);
     await syncTaskToFirestore(task);
 
-    // Real-time in-app notification when assigning a task to a teammate
-    if (
-      firebaseUid &&
-      currentUser &&
-      assignee.toLowerCase().trim() !== currentUser.username.toLowerCase().trim()
-    ) {
-      const targetUser = workspace.users.find(
-        (u) => u.username.toLowerCase().trim() === assignee.toLowerCase().trim()
-      );
-      if (targetUser?.firebaseUid) {
-        createInAppNotificationInFirestore({
-          id: `ntf_tsk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          toUid: targetUser.firebaseUid,
-          toUsername: targetUser.username,
-          fromUid: firebaseUid,
-          fromUsername: currentUser.username,
-          projectId: activeProject.id,
-          projectName: activeProject.name,
-          kind: 'task_assigned',
-          title: `Nueva tarea asignada por @${currentUser.username}`,
-          message: `Te han asignado la tarea «${task.title}» (entrega ${task.dueDate}).`,
-          targetSection: 'tasks',
-        }).catch(() => {});
+    const isGroupTask =
+      assignee.toLowerCase().trim() === 'all' || assignee.toLowerCase().trim() === 'todos';
+
+    // Real-time in-app notification when assigning a task to a teammate or to the entire team
+    if (firebaseUid && currentUser) {
+      if (isGroupTask) {
+        const teammates = activeProject.authorizedUsernames
+          .map((u) => u.toLowerCase().trim())
+          .filter((u) => u !== currentUser.username.toLowerCase().trim());
+
+        teammates.forEach((uname) => {
+          const targetUser = workspace.users.find(
+            (u) => u.username.toLowerCase().trim() === uname
+          );
+          if (targetUser?.firebaseUid) {
+            createInAppNotificationInFirestore({
+              id: `ntf_tsk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              toUid: targetUser.firebaseUid,
+              toUsername: targetUser.username,
+              fromUid: firebaseUid,
+              fromUsername: currentUser.username,
+              projectId: activeProject.id,
+              projectName: activeProject.name,
+              kind: 'task_assigned',
+              title: `Nueva tarea grupal creada por @${currentUser.username}`,
+              message: `Se ha asignado a todo el equipo la tarea «${task.title}» (entrega ${task.dueDate}).`,
+              targetSection: 'tasks',
+            }).catch(() => {});
+          }
+        });
+      } else if (assignee.toLowerCase().trim() !== currentUser.username.toLowerCase().trim()) {
+        const targetUser = workspace.users.find(
+          (u) => u.username.toLowerCase().trim() === assignee.toLowerCase().trim()
+        );
+        if (targetUser?.firebaseUid) {
+          createInAppNotificationInFirestore({
+            id: `ntf_tsk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            toUid: targetUser.firebaseUid,
+            toUsername: targetUser.username,
+            fromUid: firebaseUid,
+            fromUsername: currentUser.username,
+            projectId: activeProject.id,
+            projectName: activeProject.name,
+            kind: 'task_assigned',
+            title: `Nueva tarea asignada por @${currentUser.username}`,
+            message: `Te han asignado la tarea «${task.title}» (entrega ${task.dueDate}).`,
+            targetSection: 'tasks',
+          }).catch(() => {});
+        }
       }
     }
 
     setNewTaskTitle('');
     setNewTaskDesc('');
     setShowTaskModal(false);
-    showToast(`Tarea asignada a @${task.assigneeUsername}.`);
+    showToast(
+      isGroupTask
+        ? `Tarea grupal "${task.title}" asignada a todo el equipo.`
+        : `Tarea asignada a @${task.assigneeUsername}.`
+    );
   };
 
   const handleUpdateTaskStatus = async (task: TaskItem, nextStatus: TaskStatus) => {
@@ -3278,11 +3383,15 @@ export default function App() {
   const filteredTasks = useMemo(() => {
     return projectTasks.filter((t) => {
       if (taskStatusFilter !== 'all' && t.status !== taskStatusFilter) return false;
-      if (
-        taskAssigneeFilter !== 'all' &&
-        t.assigneeUsername.toLowerCase() !== taskAssigneeFilter.toLowerCase()
-      ) {
-        return false;
+      if (taskAssigneeFilter !== 'all') {
+        const assigneeLow = t.assigneeUsername.toLowerCase().trim();
+        const filterLow = taskAssigneeFilter.toLowerCase().trim();
+        const isGroupTask = assigneeLow === 'all' || assigneeLow === 'todos';
+        if (filterLow === 'group_only') {
+          if (!isGroupTask) return false;
+        } else if (assigneeLow !== filterLow && !isGroupTask) {
+          return false;
+        }
       }
       return true;
     });
@@ -4462,6 +4571,83 @@ export default function App() {
         </div>
       )}
 
+      {/* Private Google Drive Link Warning & Sharing Helper Notification */}
+      {privateDriveAlert && (
+        <div className="fixed bottom-16 right-5 z-50 w-[calc(100%-2.5rem)] max-w-md border border-amber-500/60 bg-[#0E0E14] shadow-2xl">
+          <div className="h-1 w-full bg-amber-400" />
+          <div className="p-4 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 border border-amber-500/40 bg-amber-500/15 flex items-center justify-center text-amber-300 shrink-0">
+                  <Lock className="w-3.5 h-3.5" />
+                </div>
+                <div>
+                  <span className="font-mono text-[10px] uppercase text-amber-400 font-bold block">
+                    ENLACE PRIVADO DE GOOGLE DRIVE DETECTADO
+                  </span>
+                  <p className="text-xs font-semibold text-white truncate max-w-[260px]">
+                    {privateDriveAlert.docTitle}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPrivateDriveAlert(null)}
+                className="text-[#8E8E9E] hover:text-white cursor-pointer"
+                aria-label="Cerrar aviso"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="text-xs text-[#C4C4D0] leading-relaxed space-y-1.5">
+              <p>
+                Para que tus compañeros puedan ver y editar este archivo sin que les salga{' '}
+                <strong className="text-white">«Necesitas acceso»</strong>:
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-[11px] text-[#A1A1B2]">
+                <li>
+                  Abre el documento en Google y pulsa el botón{' '}
+                  <strong className="text-white">Compartir</strong> (arriba a la derecha).
+                </li>
+                <li>
+                  En <em>Acceso general</em>, cámbialo de <em>Restringido</em> a{' '}
+                  <strong className="text-amber-300">Cualquier persona con el enlace</strong> (modo{' '}
+                  <strong className="text-white">Editor</strong>).
+                </li>
+                <li>
+                  Pulsa <strong className="text-white">Copiar enlace</strong> y actualízalo aquí si ha cambiado.
+                </li>
+              </ol>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <a
+                href={privateDriveAlert.helperUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 h-9 px-3 bg-amber-400 hover:bg-amber-300 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Abrir ajustes de compartir</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setLinkingDocItem(privateDriveAlert.docItem);
+                  setLinkGoogleUrlInput(privateDriveAlert.docItem.googleDocUrl || '');
+                  setPrivateDriveAlert(null);
+                }}
+                className="h-9 px-3 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Link2 className="w-3.5 h-3.5 text-[#60A5FA]" />
+                <span>Editar enlace</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Toast Notification */}
       {syncBannerMessage && (
         <div className="fixed bottom-5 right-5 z-50 max-w-sm border border-white bg-[#0E0E12] px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
@@ -5462,13 +5648,27 @@ export default function App() {
                                       setLinkingDocItem(docItem);
                                       setLinkGoogleUrlInput(docItem.googleDocUrl || '');
                                     }}
-                                    title="Vincular URL compartida de Google Docs/Sheets/Slides"
-                                    className="h-10 w-10 border border-[#2A2A35] bg-[#14141A] hover:border-white text-[#60A5FA] flex items-center justify-center cursor-pointer"
+                                    title="Editar o actualizar enlace compartido de Google Docs/Sheets/Slides"
+                                    className="h-10 px-3 border border-[#2A2A35] bg-[#14141A] hover:border-white text-[#60A5FA] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                   >
-                                    <Link2 className="w-4 h-4" />
+                                    <Link2 className="w-3.5 h-3.5" />
+                                    <span>{docItem.googleDocUrl ? 'Editar link' : 'Vincular link'}</span>
                                   </button>
                                 </>
-                              ) : null}
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLinkingDocItem(docItem);
+                                    setLinkGoogleUrlInput(docItem.googleDocUrl || '');
+                                  }}
+                                  title="Editar o vincular enlace compartido de Google Drive"
+                                  className="h-10 px-3 border border-[#2A2A35] bg-[#14141A] hover:border-white text-[#60A5FA] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                  <Link2 className="w-3.5 h-3.5" />
+                                  <span>{docItem.googleDocUrl ? 'Editar link' : 'Link Drive'}</span>
+                                </button>
+                              )}
 
                               <button
                                 type="button"
@@ -5586,10 +5786,11 @@ export default function App() {
                       onChange={(e) => setTaskAssigneeFilter(e.target.value)}
                       className="h-9 px-3 bg-[#09090B] border border-[#2A2A35] font-mono text-xs text-white"
                     >
-                      <option value="all">Todos los miembros</option>
+                      <option value="all">Todos (Individuales + Grupales)</option>
+                      <option value="group_only">Solo tareas grupales (Todo el equipo)</option>
                       {activeProject.authorizedUsernames.map((u) => (
                         <option key={u} value={u}>
-                          @{u}
+                          @{u} (incluye grupales)
                         </option>
                       ))}
                     </select>
@@ -5603,15 +5804,28 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#22222A] border border-[#22222A]">
-                    {filteredTasks.map((task) => (
+                    {filteredTasks.map((task) => {
+                      const isGroupTask =
+                        task.assigneeUsername.toLowerCase().trim() === 'all' ||
+                        task.assigneeUsername.toLowerCase().trim() === 'todos';
+                      return (
                       <div
                         key={task.id}
                         className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-6"
                       >
                         <div>
                           <div className="flex items-center justify-between text-xs font-mono pb-3 mb-4 border-b border-[#22222A]">
-                            <span className="text-[#60A5FA] font-bold">
-                              RESPONSABLE: @{task.assigneeUsername}
+                            <span className="text-[#60A5FA] font-bold inline-flex items-center gap-1.5">
+                              {isGroupTask ? (
+                                <>
+                                  <Users className="w-3.5 h-3.5 text-emerald-400" />
+                                  <span className="text-emerald-400">
+                                    TAREA GRUPAL: TODO EL EQUIPO
+                                  </span>
+                                </>
+                              ) : (
+                                <span>RESPONSABLE: @{task.assigneeUsername}</span>
+                              )}
                             </span>
                             <span className="text-[#8E8E9E] tabular-nums">
                               ENTREGA: {task.dueDate}
@@ -5679,7 +5893,8 @@ export default function App() {
                           </button>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -6771,14 +6986,17 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== MODAL: VINCULAR ENLACE GOOGLE DOCS A ARCHIVO ==================== */}
+      {/* ==================== MODAL: EDITAR / VINCULAR ENLACE COMPARTIDO DE GOOGLE ==================== */}
       {linkingDocItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-md border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
+          <div className="w-full max-w-lg border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#22222A]">
-              <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white">
-                Abrir «{linkingDocItem.title}» en Google
-              </h3>
+              <div className="flex items-center gap-2">
+                <Link2 className="w-4 h-4 text-[#60A5FA]" />
+                <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white">
+                  Editar enlace compartido · «{linkingDocItem.title}»
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setLinkingDocItem(null)}
@@ -6788,22 +7006,59 @@ export default function App() {
               </button>
             </div>
 
-            <p className="text-xs text-[#A1A1B2] leading-relaxed">
-              Conecta tu cuenta de Google en la pestaña <strong>07 Mis Proyectos y Drive</strong> para
-              subir y convertir este archivo automáticamente, o pega aquí el enlace compartido de
-              Google Docs / Sheets / Slides:
-            </p>
+            <div className="p-3.5 border border-[#22222A] bg-[#111116] space-y-2 text-xs text-[#C4C4D0]">
+              <p className="font-semibold text-white">
+                ¿Cómo hacer que todos los compañeros puedan entrar y editar?
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-[11px] text-[#A1A1B2] leading-relaxed">
+                <li>
+                  Abre el documento en Google y pulsa <strong className="text-white">Compartir</strong> (arriba a la derecha).
+                </li>
+                <li>
+                  Cambia <em>Acceso general</em> de <em>Restringido</em> a{' '}
+                  <strong className="text-amber-300">Cualquier persona con el enlace</strong> (permiso <strong className="text-white">Editor</strong>).
+                </li>
+                <li>
+                  Pulsa <strong className="text-white">Copiar enlace</strong> y pégalo aquí abajo para que se actualice a todo el equipo en tiempo real.
+                </li>
+              </ol>
+
+              {(linkingDocItem.googleDocId || linkingDocItem.googleDocUrl) && (
+                <div className="pt-1">
+                  <a
+                    href={buildGoogleSharingHelperUrl(
+                      linkingDocItem.googleDocId || '',
+                      getGoogleEditorKind(
+                        linkingDocItem.extension || getFileExtension(linkingDocItem.title)
+                      ),
+                      linkingDocItem.googleDocUrl
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#60A5FA] hover:text-white underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>Abrir «{linkingDocItem.title}» en Google para cambiar sus permisos de compartir</span>
+                  </a>
+                </div>
+              )}
+            </div>
 
             <form onSubmit={handleSaveLinkedGoogleUrl} className="space-y-3">
-              <input
-                type="text"
-                required
-                value={linkGoogleUrlInput}
-                onChange={(e) => setLinkGoogleUrlInput(e.target.value)}
-                placeholder="https://docs.google.com/document/d/.../edit"
-                className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
-              />
-              <div className="flex justify-end gap-2">
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
+                  Enlace de compartir de Google Docs / Sheets / Slides / Drive
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={linkGoogleUrlInput}
+                  onChange={(e) => setLinkGoogleUrlInput(e.target.value)}
+                  placeholder="https://docs.google.com/document/d/.../edit?usp=sharing"
+                  className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setLinkingDocItem(null)}
@@ -6813,9 +7068,9 @@ export default function App() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs cursor-pointer"
+                  className="px-4 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider cursor-pointer"
                 >
-                  Guardar y Abrir
+                  Guardar enlace para el grupo
                 </button>
               </div>
             </form>
@@ -7078,12 +7333,13 @@ export default function App() {
                 placeholder="Descripción o detalles técnicos"
                 className="w-full p-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <select
                   value={newTaskAssignee}
                   onChange={(e) => setNewTaskAssignee(e.target.value)}
                   className="h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
                 >
+                  <option value="all">Todo el equipo (Tarea grupal)</option>
                   {activeProject.authorizedUsernames.map((u) => (
                     <option key={u} value={u}>
                       @{u}

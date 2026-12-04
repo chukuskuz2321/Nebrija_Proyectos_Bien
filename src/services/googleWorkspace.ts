@@ -385,6 +385,9 @@ export async function uploadFileToGoogleDrive(
   const data = await res.json();
   const id = data.id as string;
 
+  // Automatically enable "Anyone with the link can edit" so teammates can open the shared URL right away
+  await makeDriveFileSharedWithLink(id, accessToken, 'writer');
+
   return {
     googleDocId: id,
     googleDocUrl: buildGoogleEditorUrl(id, editorKind, data.webViewLink as string | undefined),
@@ -459,5 +462,138 @@ export function parseGoogleDocId(input: string): string {
   if (match && match[1]) {
     return match[1];
   }
+  const openMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (openMatch && openMatch[1]) {
+    return openMatch[1];
+  }
   return trimmed;
 }
+
+/**
+ * Normalizes a Google Docs / Sheets / Slides / Drive URL for a given ID and editor kind
+ * so every teammate opens the clean shared editor link.
+ */
+export function normalizeGoogleShareUrl(
+  rawUrlOrId: string,
+  editorKind: GoogleEditorKind
+): string {
+  const trimmed = rawUrlOrId.trim();
+  const docId = parseGoogleDocId(trimmed);
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+    if (editorKind === 'sheets') {
+      return `https://docs.google.com/spreadsheets/d/${docId}/edit?usp=sharing`;
+    }
+    if (editorKind === 'slides') {
+      return `https://docs.google.com/presentation/d/${docId}/edit?usp=sharing`;
+    }
+    if (editorKind === 'docs') {
+      return `https://docs.google.com/document/d/${docId}/edit?usp=sharing`;
+    }
+    return `https://drive.google.com/file/d/${docId}/view?usp=sharing`;
+  }
+  return trimmed;
+}
+
+/**
+ * Builds a direct helper URL to open the Google Drive / Editor document where the user can click
+ * "Compartir" -> "Cualquier persona con el enlace".
+ */
+export function buildGoogleSharingHelperUrl(
+  googleDocId: string,
+  editorKind?: GoogleEditorKind,
+  existingUrl?: string
+): string {
+  const cleanId = parseGoogleDocId(googleDocId || existingUrl || '');
+  if (!cleanId) return existingUrl || 'https://drive.google.com';
+  if (editorKind === 'docs' || existingUrl?.includes('/document/')) {
+    return `https://docs.google.com/document/d/${cleanId}/edit?usp=sharing`;
+  }
+  if (editorKind === 'sheets' || existingUrl?.includes('/spreadsheets/')) {
+    return `https://docs.google.com/spreadsheets/d/${cleanId}/edit?usp=sharing`;
+  }
+  if (editorKind === 'slides' || existingUrl?.includes('/presentation/')) {
+    return `https://docs.google.com/presentation/d/${cleanId}/edit?usp=sharing`;
+  }
+  return `https://drive.google.com/file/d/${cleanId}/view?usp=sharing`;
+}
+
+/**
+ * Grants "Anyone with the link can edit" (or view) permission via Google Drive API v3
+ * on files created/uploaded by the app (drive.file scope) so teammates can immediately
+ * open and edit the file without hitting a "Necesitas acceso" private wall.
+ */
+export async function makeDriveFileSharedWithLink(
+  fileId: string,
+  accessToken: string,
+  role: 'writer' | 'reader' = 'writer'
+): Promise<boolean> {
+  if (!fileId || !accessToken) return false;
+  try {
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/permissions?fields=id`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          role,
+          type: 'anyone',
+        }),
+      }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Checks whether a Google Drive / Docs URL appears to be a private browser-bar URL
+ * (missing usp=sharing / usp=drive_link) or whether the Drive API reports the file is not shared.
+ */
+export async function detectGoogleUrlPrivacyStatus(
+  rawUrl: string,
+  googleDocId: string,
+  accessToken?: string | null
+): Promise<{ isPrivate: boolean; reason: 'api_private' | 'url_not_share_link' | 'public' }> {
+  const lowerUrl = (rawUrl || '').trim().toLowerCase();
+  const hasShareParam =
+    lowerUrl.includes('usp=sharing') ||
+    lowerUrl.includes('usp=drive_link') ||
+    lowerUrl.includes('usp=share_link');
+
+  if (accessToken && googleDocId && /^[a-zA-Z0-9_-]{10,}$/.test(googleDocId)) {
+    try {
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(googleDocId)}?fields=shared,permissions(type,role)`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const permissions: Array<{ type?: string; role?: string }> = Array.isArray(data.permissions)
+          ? data.permissions
+          : [];
+        const hasAnyoneLink = permissions.some((p) => p.type === 'anyone' || p.type === 'domain');
+        if (hasAnyoneLink) {
+          return { isPrivate: false, reason: 'public' };
+        }
+        if (data.shared === false || permissions.length <= 1) {
+          return { isPrivate: true, reason: 'api_private' };
+        }
+      }
+    } catch {
+      // Fallback to URL inspection if file was not created by this app's drive.file scope
+    }
+  }
+
+  if (!hasShareParam) {
+    return { isPrivate: true, reason: 'url_not_share_link' };
+  }
+
+  return { isPrivate: false, reason: 'public' };
+}
+

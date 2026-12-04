@@ -160,9 +160,18 @@ export const ProjectStatsTab: React.FC<ProjectStatsTabProps> = ({
 
     tasks.forEach((t) => {
       if (t.status === 'completed') {
-        const entry = ensure(t.assigneeUsername);
-        entry.completedTasks += 1;
-        entry.totalScore += 1;
+        const cleanAssignee = (t.assigneeUsername || '').toLowerCase().trim();
+        if (cleanAssignee === 'all' || cleanAssignee === 'todos') {
+          authorizedUsernames.forEach((u) => {
+            const entry = ensure(u);
+            entry.completedTasks += 1;
+            entry.totalScore += 1;
+          });
+        } else {
+          const entry = ensure(t.assigneeUsername);
+          entry.completedTasks += 1;
+          entry.totalScore += 1;
+        }
       }
     });
 
