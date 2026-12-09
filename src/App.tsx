@@ -91,10 +91,12 @@ import {
   syncProjectToFirestore,
   updateProjectGithubUrlInFirestore,
   joinProjectInFirestore,
+  joinProjectByIdInFirestore,
   removeMemberFromProjectInFirestore,
   deleteProjectFromFirestore,
   syncProjectWorkspaceStateToFirestore,
   subscribeToProjectWorkspaceState,
+  initProjectChatStateInFirestore,
   sendProjectChatMessageInFirestore,
   subscribeToProjectChat,
   createProjectInvitationInFirestore,
@@ -362,6 +364,8 @@ function mergeUsersByUsername(
 
 export default function App() {
   const [workspace, setWorkspace] = useState<WorkspaceData>(() => getInitialLocalWorkspace());
+  const workspaceRef = useRef<WorkspaceData>(workspace);
+  workspaceRef.current = workspace;
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState<boolean>(true);
 
   // Public SPA Routing for Google OAuth Brand Verification (/privacidad, /terminos)
@@ -837,14 +841,15 @@ export default function App() {
     [currentUser]
   );
 
-  // Persist workspace helper (LocalStorage + Instant Firestore Project State & Public Showcase Sync)
+  // Persist workspace helper (LocalStorage + Instant 0-delay Firestore Project State & Public Showcase Sync)
   const saveWorkspace = useCallback(
     async (
       updated: WorkspaceData,
       syncedProjectId?: string,
       skipCloudStateSync = false
-    ) => {
+    ): Promise<boolean> => {
       const normalized = normalizeWorkspaceData(updated);
+      workspaceRef.current = normalized;
       setWorkspace(normalized);
       persistWorkspaceLocally(normalized);
 
@@ -862,21 +867,40 @@ export default function App() {
               .filter((a) => a.projectId === targetProjId)
               .slice(0, 30);
 
-            await syncProjectWorkspaceStateToFirestore(targetProjId, {
+            const payload = {
               folders: pFolders,
               documents: pDocs,
               tasks: pTasks,
               notices: pNotices,
               messages: pMessages,
               activities: pActivities,
-            });
+            };
+
+            let synced = await syncProjectWorkspaceStateToFirestore(targetProjId, payload);
+
+            // Auto-heal membership race once if write failed (e.g. authorized teammate missing from memberUids)
+            if (!synced && currentUser) {
+              const joined = await joinProjectByIdInFirestore(targetProjId, currentUser.username);
+              if (joined) {
+                synced = await syncProjectWorkspaceStateToFirestore(targetProjId, payload);
+              }
+            }
+
+            if (!synced) {
+              showToast(
+                'No se pudo sincronizar este cambio con la nube. Comprueba tu conexión e inténtalo de nuevo.'
+              );
+              return false;
+            }
+
             // Keep public ?modo=profesor showcase silently up to date (zero PII, zero notices/chat)
             syncProjectShowcaseToFirestore(targetProject, pFolders, pDocs, pTasks).catch(() => {});
           }
         }
       }
+      return true;
     },
-    [selectedProjectId]
+    [selectedProjectId, currentUser, showToast]
   );
 
   // Check if user is the creator/owner of a project
@@ -938,6 +962,27 @@ export default function App() {
       (Array.isArray(activeProject.memberUids) && activeProject.memberUids.includes(firebaseUid))
     );
   }, [firebaseUid, activeProject]);
+
+  // Automatic self-healing of memberUids: if user is authorized by username on activeProject
+  // but their firebaseUid is missing from memberUids, repair it immediately so real-time listeners & writes work!
+  const healedMemberProjectsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!firebaseUid || !currentUser || !activeProject) return;
+    if (isConfirmedCloudMember) {
+      healedMemberProjectsRef.current.delete(activeProject.id);
+      return;
+    }
+    if (!isUserMemberOfProject(activeProject, currentUser)) return;
+    const healKey = `${activeProject.id}:${firebaseUid}`;
+    if (healedMemberProjectsRef.current.has(healKey)) return;
+    healedMemberProjectsRef.current.add(healKey);
+
+    void joinProjectByIdInFirestore(activeProject.id, currentUser.username).then((ok) => {
+      if (!ok) {
+        healedMemberProjectsRef.current.delete(healKey);
+      }
+    });
+  }, [firebaseUid, currentUser, activeProject, isConfirmedCloudMember, isUserMemberOfProject]);
 
   // Real-time Kick Detection: if creator removes this user from the currently open project, revoke immediately
   useEffect(() => {
@@ -1636,11 +1681,12 @@ export default function App() {
       updatedAt: nowIso,
     };
 
+    const latestWs = workspaceRef.current;
     const updatedWorkspace: WorkspaceData = {
-      ...workspace,
-      documents: [newDoc, ...workspace.documents],
+      ...latestWs,
+      documents: [newDoc, ...latestWs.documents],
       activities: appendProjectActivity(
-        workspace,
+        latestWs,
         activeProject.id,
         'enlazó Google Docs',
         newDoc.title,
@@ -1648,8 +1694,8 @@ export default function App() {
       ),
     };
 
-    await saveWorkspace(updatedWorkspace);
-    await syncDocumentToFirestore(newDoc);
+    await saveWorkspace(updatedWorkspace, activeProject.id);
+    syncDocumentToFirestore(newDoc).catch(() => {});
     setShowCreateGoogleFileModal(false);
 
     // Automatically try to unlock "Anyone with the link" if we have Drive token, or detect if the pasted URL is private
@@ -1854,8 +1900,8 @@ export default function App() {
 
     if (firebaseUid) {
       await respondToInvitationInFirestore(invitation.id, decision);
-      if (decision === 'accepted' && targetProject) {
-        await joinProjectInFirestore(targetProject, currentUser.username);
+      if (decision === 'accepted') {
+        await joinProjectByIdInFirestore(invitation.projectId, currentUser.username);
       }
     }
 
@@ -2034,16 +2080,19 @@ export default function App() {
       return;
     }
 
-    // 2. If brand-new project, initialize its real-time shared state + public showcase immediately
+    // 2. If brand-new project, initialize BOTH real-time shared state/main + state/chat + public showcase immediately
     if (!editingProject && firebaseUid) {
-      await syncProjectWorkspaceStateToFirestore(savedProject.id, {
-        folders: [],
-        documents: [],
-        tasks: [],
-        notices: [],
-        messages: [],
-        activities: [],
-      });
+      await Promise.all([
+        syncProjectWorkspaceStateToFirestore(savedProject.id, {
+          folders: [],
+          documents: [],
+          tasks: [],
+          notices: [],
+          messages: [],
+          activities: [],
+        }),
+        initProjectChatStateInFirestore(savedProject.id),
+      ]);
       syncProjectShowcaseToFirestore(savedProject, [], [], []).catch(() => {});
     } else if (editingProject && firebaseUid) {
       syncProjectShowcaseToFirestore(
@@ -2211,16 +2260,19 @@ export default function App() {
       createdAt: nowIso,
     };
 
+    const latestWs = workspaceRef.current;
     const updatedWorkspace: WorkspaceData = {
-      ...workspace,
-      folders: [...workspace.folders, newFolder],
+      ...latestWs,
+      folders: [...latestWs.folders, newFolder],
     };
 
-    await saveWorkspace(updatedWorkspace);
-    await syncFolderToFirestore(newFolder);
+    const synced = await saveWorkspace(updatedWorkspace, activeProject.id);
+    syncFolderToFirestore(newFolder).catch(() => {});
     setNewFolderName('');
     setShowFolderModal(false);
-    showToast(`Carpeta "${newFolder.name}" creada.`);
+    if (synced) {
+      showToast(`Carpeta "${newFolder.name}" creada y sincronizada.`);
+    }
   };
 
   // Upload ANY Files or Complete Folders (with nested subfolders)
@@ -2381,12 +2433,18 @@ export default function App() {
           ? newDocuments[0].title
           : `${newDocuments[0]?.title || 'archivos'} (+${newDocuments.length - 1})`;
 
+      // Merge into the LATEST live workspaceRef.current so teammates' concurrent changes during upload are NEVER overwritten!
+      const latestWs = workspaceRef.current;
+      const existingFolderIds = new Set(latestWs.folders.map((f) => f.id));
+      const newlyCreatedFolders = updatedFolders.filter((f) => !existingFolderIds.has(f.id));
+      const mergedFolders = [...latestWs.folders, ...newlyCreatedFolders];
+
       const updatedWorkspace: WorkspaceData = {
-        ...workspace,
-        folders: updatedFolders,
-        documents: [...newDocuments, ...workspace.documents],
+        ...latestWs,
+        folders: mergedFolders,
+        documents: [...newDocuments, ...latestWs.documents],
         activities: appendProjectActivity(
-          workspace,
+          latestWs,
           activeProject.id,
           'subió',
           uploadedTargetLabel,
@@ -2394,16 +2452,18 @@ export default function App() {
         ),
       };
 
-      await saveWorkspace(updatedWorkspace);
+      const synced = await saveWorkspace(updatedWorkspace, activeProject.id);
       for (const d of newDocuments.slice(0, 10)) {
-        await syncDocumentToFirestore(d);
+        syncDocumentToFirestore(d).catch(() => {});
       }
 
-      showToast(
-        isFolderUpload
-          ? `Carpeta subida con ${newDocuments.length} archivo(s) (${formatBytes(incomingTotalBytes)}).`
-          : `${newDocuments.length} archivo(s) subido(s) (${formatBytes(incomingTotalBytes)}).`
-      );
+      if (synced) {
+        showToast(
+          isFolderUpload
+            ? `Carpeta subida y sincronizada con ${newDocuments.length} archivo(s) (${formatBytes(incomingTotalBytes)}).`
+            : `${newDocuments.length} archivo(s) subido(s) y sincronizado(s) (${formatBytes(incomingTotalBytes)}).`
+        );
+      }
     } catch (err: any) {
       showToast(err?.message || 'Error al procesar los archivos subidos.');
     } finally {
@@ -2459,13 +2519,14 @@ export default function App() {
           updatedAt: new Date().toISOString(),
         };
 
+        const latestWs = workspaceRef.current;
         const updatedWorkspace: WorkspaceData = {
-          ...workspace,
-          documents: workspace.documents.map((d) => (d.id === docItem.id ? updatedDoc : d)),
+          ...latestWs,
+          documents: latestWs.documents.map((d) => (d.id === docItem.id ? updatedDoc : d)),
         };
 
-        await saveWorkspace(updatedWorkspace);
-        await syncDocumentToFirestore(updatedDoc);
+        await saveWorkspace(updatedWorkspace, docItem.projectId);
+        syncDocumentToFirestore(updatedDoc).catch(() => {});
 
         // Verify if the newly created Drive file is publicly accessible by teammates with the link
         const privacyCheck = await detectGoogleUrlPrivacyStatus(
@@ -2532,11 +2593,12 @@ export default function App() {
       updatedAt: new Date().toISOString(),
     };
 
+    const latestWs = workspaceRef.current;
     const updatedWorkspace: WorkspaceData = {
-      ...workspace,
-      documents: workspace.documents.map((d) => (d.id === linkingDocItem.id ? updatedDoc : d)),
+      ...latestWs,
+      documents: latestWs.documents.map((d) => (d.id === linkingDocItem.id ? updatedDoc : d)),
       activities: appendProjectActivity(
-        workspace,
+        latestWs,
         updatedDoc.projectId,
         'actualizó enlace de Google en',
         updatedDoc.title,
@@ -2544,8 +2606,8 @@ export default function App() {
       ),
     };
 
-    await saveWorkspace(updatedWorkspace);
-    await syncDocumentToFirestore(updatedDoc);
+    await saveWorkspace(updatedWorkspace, updatedDoc.projectId);
+    syncDocumentToFirestore(updatedDoc).catch(() => {});
     setLinkingDocItem(null);
     setLinkGoogleUrlInput('');
 
@@ -2723,12 +2785,13 @@ export default function App() {
       assigneeUsername: newAssignee,
       updatedAt: new Date().toISOString(),
     };
+    const latestWs = workspaceRef.current;
     const updatedWorkspace: WorkspaceData = {
-      ...workspace,
-      documents: workspace.documents.map((d) => (d.id === docItem.id ? updatedDoc : d)),
+      ...latestWs,
+      documents: latestWs.documents.map((d) => (d.id === docItem.id ? updatedDoc : d)),
     };
-    await saveWorkspace(updatedWorkspace);
-    await syncDocumentToFirestore(updatedDoc);
+    await saveWorkspace(updatedWorkspace, docItem.projectId);
+    syncDocumentToFirestore(updatedDoc).catch(() => {});
     showToast(`Archivo "${docItem.title}" asignado a @${newAssignee}.`);
   };
 
@@ -2751,19 +2814,20 @@ export default function App() {
             console.warn('Could not delete from Drive:', err);
           }
         }
+        const latestWs = workspaceRef.current;
         const updatedWorkspace: WorkspaceData = {
-          ...workspace,
-          documents: workspace.documents.filter((d) => d.id !== docItem.id),
+          ...latestWs,
+          documents: latestWs.documents.filter((d) => d.id !== docItem.id),
           activities: appendProjectActivity(
-            workspace,
+            latestWs,
             docItem.projectId,
             'borró',
             docItem.title,
             'file_delete'
           ),
         };
-        await saveWorkspace(updatedWorkspace);
-        await deleteFromFirestoreSubcollection(docItem.projectId, 'documents', docItem.id);
+        await saveWorkspace(updatedWorkspace, docItem.projectId);
+        deleteFromFirestoreSubcollection(docItem.projectId, 'documents', docItem.id).catch(() => {});
         showToast(`Archivo "${docItem.title}" eliminado.`);
       },
     });
@@ -2788,15 +2852,16 @@ export default function App() {
             console.warn('Could not delete Drive folder:', err);
           }
         }
+        const latestWs = workspaceRef.current;
         const updatedWorkspace: WorkspaceData = {
-          ...workspace,
-          folders: workspace.folders.filter((f) => f.id !== folder.id),
-          documents: workspace.documents.map((d) =>
+          ...latestWs,
+          folders: latestWs.folders.filter((f) => f.id !== folder.id),
+          documents: latestWs.documents.map((d) =>
             d.folderId === folder.id ? { ...d, folderId: 'root' } : d
           ),
         };
-        await saveWorkspace(updatedWorkspace);
-        await deleteFromFirestoreSubcollection(folder.projectId, 'folders', folder.id);
+        await saveWorkspace(updatedWorkspace, folder.projectId);
+        deleteFromFirestoreSubcollection(folder.projectId, 'folders', folder.id).catch(() => {});
         if (currentFolderId === folder.id) {
           setCurrentFolderId('root');
         }
@@ -2826,11 +2891,12 @@ export default function App() {
       updatedAt: nowIso,
     };
 
+    const latestWs = workspaceRef.current;
     const updatedWorkspace: WorkspaceData = {
-      ...workspace,
-      tasks: [task, ...workspace.tasks],
+      ...latestWs,
+      tasks: [task, ...latestWs.tasks],
       activities: appendProjectActivity(
-        workspace,
+        latestWs,
         activeProject.id,
         'creó la tarea',
         task.title,
@@ -2838,8 +2904,8 @@ export default function App() {
       ),
     };
 
-    await saveWorkspace(updatedWorkspace);
-    await syncTaskToFirestore(task);
+    await saveWorkspace(updatedWorkspace, activeProject.id);
+    syncTaskToFirestore(task).catch(() => {});
 
     const isGroupTask =
       assignee.toLowerCase().trim() === 'all' || assignee.toLowerCase().trim() === 'todos';
@@ -2912,24 +2978,25 @@ export default function App() {
       completedAt: nextStatus === 'completed' ? nowIso : '',
       updatedAt: nowIso,
     };
+    const latestWs = workspaceRef.current;
     const nextActivities =
       nextStatus === 'completed' && task.status !== 'completed'
         ? appendProjectActivity(
-            workspace,
+            latestWs,
             activeProject.id,
             'completó la tarea',
             task.title,
             'task_complete'
           )
-        : workspace.activities;
+        : latestWs.activities;
 
     const updatedWorkspace: WorkspaceData = {
-      ...workspace,
-      tasks: workspace.tasks.map((t) => (t.id === task.id ? updatedTask : t)),
+      ...latestWs,
+      tasks: latestWs.tasks.map((t) => (t.id === task.id ? updatedTask : t)),
       activities: nextActivities,
     };
-    await saveWorkspace(updatedWorkspace);
-    await syncTaskToFirestore(updatedTask);
+    await saveWorkspace(updatedWorkspace, task.projectId);
+    syncTaskToFirestore(updatedTask).catch(() => {});
   };
 
   const handleDeleteTask = (task: TaskItem) => {
@@ -2942,19 +3009,20 @@ export default function App() {
       isDanger: true,
       onConfirm: async () => {
         setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+        const latestWs = workspaceRef.current;
         const updatedWorkspace: WorkspaceData = {
-          ...workspace,
-          tasks: workspace.tasks.filter((t) => t.id !== task.id),
+          ...latestWs,
+          tasks: latestWs.tasks.filter((t) => t.id !== task.id),
           activities: appendProjectActivity(
-            workspace,
+            latestWs,
             task.projectId,
             'eliminó la tarea',
             task.title,
             'task_delete'
           ),
         };
-        await saveWorkspace(updatedWorkspace);
-        await deleteFromFirestoreSubcollection(task.projectId, 'tasks', task.id);
+        await saveWorkspace(updatedWorkspace, task.projectId);
+        deleteFromFirestoreSubcollection(task.projectId, 'tasks', task.id).catch(() => {});
         showToast('Tarea eliminada.');
       },
     });
@@ -2980,11 +3048,12 @@ export default function App() {
       updatedAt: nowIso,
     };
 
+    const latestWs = workspaceRef.current;
     const updatedWorkspace: WorkspaceData = {
-      ...workspace,
-      notices: [notice, ...workspace.notices],
+      ...latestWs,
+      notices: [notice, ...latestWs.notices],
       activities: appendProjectActivity(
-        workspace,
+        latestWs,
         activeProject.id,
         'publicó en el tablón',
         notice.title,
@@ -2992,8 +3061,8 @@ export default function App() {
       ),
     };
 
-    await saveWorkspace(updatedWorkspace);
-    await syncNoticeToFirestore(notice);
+    await saveWorkspace(updatedWorkspace, activeProject.id);
+    syncNoticeToFirestore(notice).catch(() => {});
 
     // Detect @username mentions in title or message and send real-time in-app notifications
     if (firebaseUid && currentUser) {
@@ -3038,12 +3107,13 @@ export default function App() {
       archived: !notice.archived,
       updatedAt: new Date().toISOString(),
     };
+    const latestWs = workspaceRef.current;
     const updatedWorkspace: WorkspaceData = {
-      ...workspace,
-      notices: workspace.notices.map((n) => (n.id === notice.id ? updatedNotice : n)),
+      ...latestWs,
+      notices: latestWs.notices.map((n) => (n.id === notice.id ? updatedNotice : n)),
     };
-    await saveWorkspace(updatedWorkspace);
-    await syncNoticeToFirestore(updatedNotice);
+    await saveWorkspace(updatedWorkspace, notice.projectId);
+    syncNoticeToFirestore(updatedNotice).catch(() => {});
     showToast(updatedNotice.archived ? 'Anuncio archivado.' : 'Anuncio restaurado.');
   };
 
@@ -3057,12 +3127,13 @@ export default function App() {
       isDanger: true,
       onConfirm: async () => {
         setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+        const latestWs = workspaceRef.current;
         const updatedWorkspace: WorkspaceData = {
-          ...workspace,
-          notices: workspace.notices.filter((n) => n.id !== notice.id),
+          ...latestWs,
+          notices: latestWs.notices.filter((n) => n.id !== notice.id),
         };
-        await saveWorkspace(updatedWorkspace);
-        await deleteFromFirestoreSubcollection(notice.projectId, 'notices', notice.id);
+        await saveWorkspace(updatedWorkspace, notice.projectId);
+        deleteFromFirestoreSubcollection(notice.projectId, 'notices', notice.id).catch(() => {});
         showToast('Anuncio eliminado.');
       },
     });
@@ -3092,11 +3163,18 @@ export default function App() {
     }));
 
     // 2. Atomic Firestore append to /projects/{pId}/state/chat (instant live delivery to all teammates)
-    const sent = await sendProjectChatMessageInFirestore(pId, msg);
+    let sent = await sendProjectChatMessageInFirestore(pId, msg);
+    if (firebaseUid && !sent && currentUser) {
+      // Auto-heal membership once if teammate UID was missing from memberUids, then retry immediately
+      const joined = await joinProjectByIdInFirestore(pId, currentUser.username);
+      if (joined) {
+        sent = await sendProjectChatMessageInFirestore(pId, msg);
+      }
+    }
     if (firebaseUid && !sent) {
       showToast('No se pudo enviar el mensaje en tiempo real. Comprueba tu conexión.');
     }
-    syncMessageToFirestore(msg);
+    syncMessageToFirestore(msg).catch(() => {});
   };
 
   // Auto-scroll AI conversation on new response
@@ -3558,7 +3636,11 @@ export default function App() {
     if (!currentUser || currentPath === '/widget') return;
 
     const myClean = currentUser.username.trim().toLowerCase();
-    const allMessages = workspace.messages || [];
+    const liveChatMessages = Object.values(liveChatByProject).flat();
+    const msgMap = new Map<string, ChatMessageItem>();
+    for (const m of workspace.messages || []) msgMap.set(m.id, m);
+    for (const m of liveChatMessages) msgMap.set(m.id, m);
+    const allMessages = Array.from(msgMap.values());
     const allNotices = workspace.notices || [];
     const allInvites = (workspace.invitations || []).filter((inv) => inv.status === 'pending');
 
@@ -3674,6 +3756,7 @@ export default function App() {
     currentPath,
     firebaseUid,
     workspace.messages,
+    liveChatByProject,
     workspace.notices,
     workspace.tasks,
     workspace.projects,

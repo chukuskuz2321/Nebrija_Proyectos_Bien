@@ -607,22 +607,29 @@ export async function syncProjectToFirestore(
     }
   }
 
-  // Existing project update — try updateDoc first (avoids getDoc on missing doc); if not-found, create it
+  // Existing project update — try updateDoc first; if doc does not exist yet, create it
   try {
     await updateDoc(projectRef, updateFields);
     return true;
   } catch (updateErr: any) {
     const msg = String(updateErr?.code || updateErr?.message || '');
-    if (msg.includes('not-found') || msg.includes('No document to update')) {
+    if (
+      msg.includes('not-found') ||
+      msg.includes('No document to update') ||
+      msg.includes('permission-denied')
+    ) {
       try {
-        await setDoc(projectRef, {
-          id: projectId,
-          ownerId: uid,
-          ownerUsername: ownerUname,
-          ...updateFields,
-          createdAt: serverTimestamp(),
-        });
-        return true;
+        const existingSnap = await getDoc(projectRef);
+        if (!existingSnap.exists()) {
+          await setDoc(projectRef, {
+            id: projectId,
+            ownerId: uid,
+            ownerUsername: ownerUname,
+            ...updateFields,
+            createdAt: serverTimestamp(),
+          });
+          return true;
+        }
       } catch (createErr) {
         logFirestoreError(createErr, OperationType.CREATE, path);
         return false;
@@ -633,39 +640,57 @@ export async function syncProjectToFirestore(
   }
 }
 
-export async function joinProjectInFirestore(
-  project: ProjectItem,
+export async function joinProjectByIdInFirestore(
+  rawProjectId: string,
   joiningUsername: string
 ): Promise<boolean> {
-  if (!auth.currentUser || !auth.currentUser.emailVerified) return false;
+  if (!auth.currentUser || !auth.currentUser.emailVerified || !rawProjectId) return false;
   const uid = auth.currentUser.uid;
-  const projectId = sanitizeId(project.id);
+  const projectId = sanitizeId(rawProjectId);
   const path = `projects/${projectId}`;
   const projectRef = doc(db, 'projects', projectId);
+  const cleanedUser = cleanUsername(joiningUsername);
+
   try {
-    const snap = await getDoc(projectRef);
-    if (!snap.exists()) return false;
-    const data = snap.data();
-    const currentUids: string[] = Array.isArray(data.memberUids) ? data.memberUids : [data.ownerId];
-    const currentUsernames: string[] = Array.isArray(data.authorizedUsernames)
-      ? data.authorizedUsernames
-      : [data.ownerUsername];
-
-    const updatedUids = Array.from(new Set([...currentUids, uid])).slice(0, 50);
-    const updatedUsernames = Array.from(
-      new Set([...currentUsernames, cleanUsername(joiningUsername)])
-    ).slice(0, 50);
-
+    // Atomic append — 1 round-trip, never overwrites concurrent teammate joins
     await updateDoc(projectRef, {
-      memberUids: updatedUids,
-      authorizedUsernames: updatedUsernames,
+      memberUids: arrayUnion(uid),
+      authorizedUsernames: arrayUnion(cleanedUser),
       updatedAt: serverTimestamp(),
     });
     return true;
   } catch (error) {
-    logFirestoreError(error, OperationType.UPDATE, path);
-    return false;
+    // Fallback read-merge-write in case legacy doc has non-array field
+    try {
+      const snap = await getDoc(projectRef);
+      if (!snap.exists()) return false;
+      const data = snap.data();
+      const currentUids: string[] = Array.isArray(data.memberUids) ? data.memberUids : [data.ownerId];
+      const currentUsernames: string[] = Array.isArray(data.authorizedUsernames)
+        ? data.authorizedUsernames
+        : [data.ownerUsername];
+
+      const updatedUids = Array.from(new Set([...currentUids, uid])).slice(0, 50);
+      const updatedUsernames = Array.from(new Set([...currentUsernames, cleanedUser])).slice(0, 50);
+
+      await updateDoc(projectRef, {
+        memberUids: updatedUids,
+        authorizedUsernames: updatedUsernames,
+        updatedAt: serverTimestamp(),
+      });
+      return true;
+    } catch (fallbackErr) {
+      logFirestoreError(fallbackErr || error, OperationType.UPDATE, path);
+      return false;
+    }
   }
+}
+
+export async function joinProjectInFirestore(
+  project: ProjectItem,
+  joiningUsername: string
+): Promise<boolean> {
+  return joinProjectByIdInFirestore(project.id, joiningUsername);
 }
 
 export async function removeMemberFromProjectInFirestore(
@@ -807,6 +832,63 @@ export interface ProjectStateSnapshot {
   activities?: ActivityLogItem[];
 }
 
+// Track projectIds whose /state/chat doc is confirmed to exist (enables 0-overhead 1-RTT atomic appends)
+const knownChatDocsInitialized = new Set<string>();
+
+// Recursively remove undefined keys so Firestore setDoc/updateDoc NEVER fails with "Unsupported field value: undefined"
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
+// Keep Firestore documents strictly well below the 1,048,576-byte (1 MiB) hard limit
+// while preserving 100% of file metadata, Drive links, folders, tasks, notices, and activities.
+function buildSafeDocumentsForFirestore(documents: DocumentItem[]): DocumentItem[] {
+  const MAX_SINGLE_BLOB_CHARS = 65000;
+  const MAX_TOTAL_BLOB_CHARS = 300000;
+  let remainingBlobBudget = MAX_TOTAL_BLOB_CHARS;
+
+  return documents.slice(0, 200).map((rawDoc) => {
+    const cleaned = stripUndefinedDeep(rawDoc);
+    let safeDataUrl = '';
+    if (
+      typeof cleaned.fileDataUrl === 'string' &&
+      cleaned.fileDataUrl.length > 0 &&
+      cleaned.fileDataUrl.length <= MAX_SINGLE_BLOB_CHARS &&
+      cleaned.fileDataUrl.length <= remainingBlobBudget
+    ) {
+      safeDataUrl = cleaned.fileDataUrl;
+      remainingBlobBudget -= safeDataUrl.length;
+    }
+
+    return {
+      ...cleaned,
+      fileDataUrl: safeDataUrl,
+      content: typeof cleaned.content === 'string' ? cleaned.content.slice(0, 8000) : '',
+    };
+  });
+}
+
+function estimatePayloadBytes(obj: unknown): number {
+  try {
+    const json = JSON.stringify(obj);
+    return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(json).length : json.length * 2;
+  } catch {
+    return 0;
+  }
+}
+
 export async function syncProjectWorkspaceStateToFirestore(
   projectId: string,
   state: ProjectStateSnapshot
@@ -817,25 +899,46 @@ export async function syncProjectWorkspaceStateToFirestore(
   const path = `projects/${pId}/state/main`;
   const stateRef = doc(db, 'projects', pId, 'state', 'main');
 
-  // Keep Firestore document well below 1MB by preserving text code/markdown/small zips while omitting oversized blobs
-  const sanitizedDocs = state.documents.slice(0, 200).map((d) => ({
-    ...d,
-    fileDataUrl: d.fileDataUrl && d.fileDataUrl.length <= 120000 ? d.fileDataUrl : '',
-    content: (d.content || '').slice(0, 12000),
-  }));
+  const safeFolders = stripUndefinedDeep((state.folders || []).slice(0, 200));
+  let safeDocs = buildSafeDocumentsForFirestore(state.documents || []);
+  const safeTasks = stripUndefinedDeep((state.tasks || []).slice(0, 200));
+  const safeNotices = stripUndefinedDeep((state.notices || []).slice(0, 200));
+  const safeMessages = stripUndefinedDeep((state.messages || []).slice(-300));
+  const boundedActivities = stripUndefinedDeep(
+    (Array.isArray(state.activities) ? state.activities : []).slice(0, 30)
+  );
 
-  // Bounded audit log: strictly keep only the 30 most recent events inside state/main (zero extra reads/writes!)
-  const boundedActivities = (Array.isArray(state.activities) ? state.activities : []).slice(0, 30);
+  // Enforce strict < 720 KB ceiling (far below Firestore's 1 MiB cap) so writes NEVER reject on size
+  const MAX_SAFE_STATE_BYTES = 720000;
+  const buildCheckablePayload = (docs: DocumentItem[]) => ({
+    projectId: pId,
+    updatedBy: uid,
+    folders: safeFolders,
+    documents: docs,
+    tasks: safeTasks,
+    notices: safeNotices,
+    messages: safeMessages,
+    activities: boundedActivities,
+  });
+
+  if (estimatePayloadBytes(buildCheckablePayload(safeDocs)) > MAX_SAFE_STATE_BYTES) {
+    // Strip embedded dataUrls first (metadata & Google Drive links stay 100% intact)
+    safeDocs = safeDocs.map((d) => ({ ...d, fileDataUrl: '' }));
+  }
+  if (estimatePayloadBytes(buildCheckablePayload(safeDocs)) > MAX_SAFE_STATE_BYTES) {
+    // Compact long inline text previews if still large
+    safeDocs = safeDocs.map((d) => ({ ...d, content: (d.content || '').slice(0, 1500) }));
+  }
 
   try {
     await setDoc(stateRef, {
       projectId: pId,
       updatedBy: uid,
-      folders: state.folders.slice(0, 200),
-      documents: sanitizedDocs,
-      tasks: state.tasks.slice(0, 200),
-      notices: state.notices.slice(0, 200),
-      messages: state.messages.slice(-300),
+      folders: safeFolders,
+      documents: safeDocs,
+      tasks: safeTasks,
+      notices: safeNotices,
+      messages: safeMessages,
       activities: boundedActivities,
       updatedAt: serverTimestamp(),
     });
@@ -860,8 +963,20 @@ export function subscribeToProjectWorkspaceState(
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let retries = 0;
 
+  const detachCurrent = () => {
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    if (currentUnsub) {
+      currentUnsub();
+      currentUnsub = null;
+    }
+  };
+
   const attach = () => {
     if (!active) return;
+    detachCurrent();
     currentUnsub = onSnapshot(
       stateRef,
       (snap) => {
@@ -881,26 +996,65 @@ export function subscribeToProjectWorkspaceState(
       },
       (error) => {
         if (!active) return;
-        if (retries < 4) {
-          retries += 1;
-          retryTimer = setTimeout(attach, 900 * retries);
-        } else {
+        if (retries === 0 || retries === 4) {
           logFirestoreError(error, OperationType.GET, path);
         }
+        retries += 1;
+        const delayMs = Math.min(6000, 450 * Math.pow(2, Math.min(retries - 1, 4)));
+        retryTimer = setTimeout(attach, delayMs);
       }
     );
   };
+
+  const handleOnline = () => {
+    if (!active) return;
+    retries = 0;
+    attach();
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', handleOnline);
+  }
 
   attach();
 
   return () => {
     active = false;
-    if (retryTimer) clearTimeout(retryTimer);
-    if (currentUnsub) currentUnsub();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', handleOnline);
+    }
+    detachCurrent();
   };
 }
 
 // ==================== 3B. DEDICATED REAL-TIME PROJECT CHAT (ATOMIC arrayUnion) ====================
+
+export async function initProjectChatStateInFirestore(projectId: string): Promise<boolean> {
+  if (!auth.currentUser || !auth.currentUser.emailVerified || !projectId) return false;
+  const uid = auth.currentUser.uid;
+  const pId = sanitizeId(projectId);
+  const path = `projects/${pId}/state/chat`;
+  const chatRef = doc(db, 'projects', pId, 'state', 'chat');
+
+  try {
+    await setDoc(chatRef, {
+      projectId: pId,
+      updatedBy: uid,
+      folders: [],
+      documents: [],
+      tasks: [],
+      notices: [],
+      messages: [],
+      activities: [],
+      updatedAt: serverTimestamp(),
+    });
+    knownChatDocsInitialized.add(pId);
+    return true;
+  } catch (error) {
+    logFirestoreError(error, OperationType.CREATE, path);
+    return false;
+  }
+}
 
 export async function sendProjectChatMessageInFirestore(
   projectId: string,
@@ -921,57 +1075,67 @@ export async function sendProjectChatMessageInFirestore(
     createdAt: message.createdAt || new Date().toISOString(),
   };
 
+  const createChatDocWithFirstMessage = async (): Promise<boolean> => {
+    await setDoc(chatRef, {
+      projectId: pId,
+      updatedBy: uid,
+      folders: [],
+      documents: [],
+      tasks: [],
+      notices: [],
+      messages: [cleanMsg],
+      activities: [],
+      updatedAt: serverTimestamp(),
+    });
+    knownChatDocsInitialized.add(pId);
+    return true;
+  };
+
+  // Fast 1-RTT path when state/chat is already known to exist
+  if (knownChatDocsInitialized.has(pId)) {
+    try {
+      await updateDoc(chatRef, {
+        updatedBy: uid,
+        messages: arrayUnion(cleanMsg),
+        updatedAt: serverTimestamp(),
+      });
+      return true;
+    } catch {
+      // Fall through to inspect document state (may have been deleted, missing, or hit 300 cap)
+      knownChatDocsInitialized.delete(pId);
+    }
+  }
+
+  // Safe existence check: avoids Firestore returning permission-denied on updateDoc against missing doc
   try {
-    // Fast atomic append — multiple teammates chatting simultaneously NEVER overwrite each other!
+    const snap = await getDoc(chatRef);
+    if (!snap.exists()) {
+      return await createChatDocWithFirstMessage();
+    }
+
+    knownChatDocsInitialized.add(pId);
+    const existingMsgs: ChatMessageItem[] = Array.isArray(snap.data().messages)
+      ? (snap.data().messages as ChatMessageItem[])
+      : [];
+
+    if (existingMsgs.length >= 295) {
+      const trimmed = [...existingMsgs.slice(-240), cleanMsg];
+      await updateDoc(chatRef, {
+        updatedBy: uid,
+        messages: trimmed,
+        updatedAt: serverTimestamp(),
+      });
+      return true;
+    }
+
     await updateDoc(chatRef, {
       updatedBy: uid,
       messages: arrayUnion(cleanMsg),
       updatedAt: serverTimestamp(),
     });
     return true;
-  } catch (updateErr: any) {
-    const code = String(updateErr?.code || updateErr?.message || '');
-    if (code.includes('not-found') || code.includes('No document to update')) {
-      try {
-        await setDoc(chatRef, {
-          projectId: pId,
-          updatedBy: uid,
-          folders: [],
-          documents: [],
-          tasks: [],
-          notices: [],
-          messages: [cleanMsg],
-          updatedAt: serverTimestamp(),
-        });
-        return true;
-      } catch (createErr) {
-        logFirestoreError(createErr, OperationType.CREATE, path);
-        return false;
-      }
-    }
-
-    // If list hit the 300-message cap, trim oldest 50 messages and append cleanly
-    try {
-      const snap = await getDoc(chatRef);
-      if (snap.exists()) {
-        const existingMsgs: ChatMessageItem[] = Array.isArray(snap.data().messages)
-          ? (snap.data().messages as ChatMessageItem[])
-          : [];
-        if (existingMsgs.length >= 295) {
-          const trimmed = [...existingMsgs.slice(-240), cleanMsg];
-          await updateDoc(chatRef, {
-            updatedBy: uid,
-            messages: trimmed,
-            updatedAt: serverTimestamp(),
-          });
-          return true;
-        }
-      }
-    } catch {
-      // fall through to structured log
-    }
-
-    logFirestoreError(updateErr, OperationType.UPDATE, path);
+  } catch (error) {
+    logFirestoreError(error, OperationType.WRITE, path);
     return false;
   }
 }
@@ -990,38 +1154,64 @@ export function subscribeToProjectChat(
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let retries = 0;
 
+  const detachCurrent = () => {
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    if (currentUnsub) {
+      currentUnsub();
+      currentUnsub = null;
+    }
+  };
+
   const attach = () => {
     if (!active) return;
+    detachCurrent();
     currentUnsub = onSnapshot(
       chatRef,
       (snap) => {
         retries = 0;
         if (!snap.exists()) {
+          knownChatDocsInitialized.delete(pId);
           onMessages([]);
           return;
         }
+        knownChatDocsInitialized.add(pId);
         const data = snap.data();
         const msgs = Array.isArray(data.messages) ? (data.messages as ChatMessageItem[]) : [];
         onMessages(msgs);
       },
       (error) => {
         if (!active) return;
-        if (retries < 4) {
-          retries += 1;
-          retryTimer = setTimeout(attach, 900 * retries);
-        } else {
+        if (retries === 0 || retries === 4) {
           logFirestoreError(error, OperationType.GET, path);
         }
+        retries += 1;
+        const delayMs = Math.min(6000, 450 * Math.pow(2, Math.min(retries - 1, 4)));
+        retryTimer = setTimeout(attach, delayMs);
       }
     );
   };
+
+  const handleOnline = () => {
+    if (!active) return;
+    retries = 0;
+    attach();
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', handleOnline);
+  }
 
   attach();
 
   return () => {
     active = false;
-    if (retryTimer) clearTimeout(retryTimer);
-    if (currentUnsub) currentUnsub();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', handleOnline);
+    }
+    detachCurrent();
   };
 }
 
@@ -1152,11 +1342,9 @@ export async function syncProjectShowcaseToFirestore(
   const path = `projects/${pId}/showcase/public`;
   const showcaseRef = doc(db, 'projects', pId, 'showcase', 'public');
 
-  const sanitizedDocs = documents.slice(0, 200).map((d) => ({
-    ...d,
-    fileDataUrl: d.fileDataUrl && d.fileDataUrl.length <= 120000 ? d.fileDataUrl : '',
-    content: (d.content || '').slice(0, 12000),
-  }));
+  let sanitizedDocs = buildSafeDocumentsForFirestore(documents || []);
+  const safeFolders = stripUndefinedDeep((folders || []).slice(0, 200));
+  const safeTasks = stripUndefinedDeep((tasks || []).slice(0, 200));
 
   const ownerUname = cleanUsername(project.ownerUsername || 'estudiante');
   const members = Array.from(
@@ -1168,19 +1356,31 @@ export async function syncProjectShowcaseToFirestore(
     ])
   ).slice(0, 50);
 
+  const showcaseBase = {
+    projectId: pId,
+    name: (project.name || 'Proyecto').slice(0, 120),
+    subject: (project.subject || 'Informática').slice(0, 80),
+    description: (project.description || '').slice(0, 1000),
+    ownerUsername: ownerUname,
+    authorizedUsernames: members,
+    dueDate: (project.dueDate || '').slice(0, 40),
+    githubUrl: (project.githubUrl || '').trim().slice(0, 300),
+    folders: safeFolders,
+    documents: sanitizedDocs,
+    tasks: safeTasks,
+  };
+
+  if (estimatePayloadBytes(showcaseBase) > 720000) {
+    sanitizedDocs = sanitizedDocs.map((d) => ({ ...d, fileDataUrl: '' }));
+  }
+  if (estimatePayloadBytes({ ...showcaseBase, documents: sanitizedDocs }) > 720000) {
+    sanitizedDocs = sanitizedDocs.map((d) => ({ ...d, content: (d.content || '').slice(0, 1500) }));
+  }
+
   try {
     await setDoc(showcaseRef, {
-      projectId: pId,
-      name: (project.name || 'Proyecto').slice(0, 120),
-      subject: (project.subject || 'Informática').slice(0, 80),
-      description: (project.description || '').slice(0, 1000),
-      ownerUsername: ownerUname,
-      authorizedUsernames: members,
-      dueDate: (project.dueDate || '').slice(0, 40),
-      githubUrl: (project.githubUrl || '').trim().slice(0, 300),
-      folders: folders.slice(0, 200),
+      ...showcaseBase,
       documents: sanitizedDocs,
-      tasks: tasks.slice(0, 200),
       updatedAt: serverTimestamp(),
     });
     return true;

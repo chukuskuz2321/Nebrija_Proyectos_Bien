@@ -474,7 +474,7 @@ service cloud.firestore {
 
     // /projects/{projectId}
     match /projects/{projectId} {
-      allow get: if isVerified() && isValidId(projectId) && (isAdmin() || (resource != null && (existing().visibility == 'class' || existing().ownerId == request.auth.uid || request.auth.uid in existing().memberUids)));
+      allow get: if isVerified() && isValidId(projectId) && (isAdmin() || (resource != null && (existing().visibility == 'class' || existing().ownerId == request.auth.uid || request.auth.uid in existing().memberUids || (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username in existing().authorizedUsernames))));
       allow list: if isVerified() && (existing().visibility == 'class' || existing().ownerId == request.auth.uid || request.auth.uid in existing().memberUids || isAdmin());
       allow create: if isVerified() && isValidId(projectId) &&
         isValidProject(incoming()) &&
@@ -497,8 +497,10 @@ service cloud.firestore {
               'authorizedUsernames', 'memberUids', 'dueDate', 'driveFolderId', 'githubUrl', 'updatedAt'
             ])
           ) ||
-          // Action 2: Verified student joins an open/password-unlocked or invited project
-          (existing().visibility == 'class' &&
+          // Action 2: Verified student joins an open/password-unlocked or pre-authorized project
+          ((existing().visibility == 'class' ||
+            (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username in existing().authorizedUsernames)) &&
             request.auth.uid in incoming().memberUids &&
             incoming().memberUids.hasAll(existing().memberUids) &&
             incoming().authorizedUsernames.hasAll(existing().authorizedUsernames) &&
