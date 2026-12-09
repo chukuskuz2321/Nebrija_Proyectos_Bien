@@ -147,7 +147,6 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
       }
 
       if (commitsRes.status === 409) {
-        // Empty repository with 0 commits
         const emptyData: GitHubRepoData = {
           owner: parsed.owner,
           repo: parsed.repo,
@@ -223,7 +222,6 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
     }
   };
 
-  // In read-only Teacher Mode, if no URL is configured, keep presentation ultra-clean
   if (readOnly && !githubUrl.trim()) {
     return null;
   }
@@ -232,14 +230,13 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
   const parsedForLink = parseGitHubRepoUrl(githubUrl);
 
   return (
-    <div className="border border-[#22222A] bg-[#0E0E12]">
-      {/* Header Strip */}
-      <div className="px-5 sm:px-6 py-4 border-b border-[#22222A] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="rounded-2xl border border-[#E6E4DD] bg-white overflow-hidden">
+      <div className="px-5 sm:px-6 py-4 border-b border-[#E6E4DD] bg-[#FAF9F5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <GitBranch className="w-4 h-4 text-[#60A5FA] shrink-0" />
-            <span className="font-mono text-[11px] uppercase tracking-wider text-[#60A5FA]">
-              REPOSITORIO GITHUB (SOLO LECTURA)
+            <GitBranch className="w-4 h-4 text-[#C6613F] shrink-0" />
+            <span className="text-xs font-semibold text-[#C6613F]">
+              Repositorio de código (GitHub)
             </span>
           </div>
           {parsedForLink ? (
@@ -248,7 +245,7 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
                 href={`https://github.com/${parsedForLink.owner}/${parsedForLink.repo}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-display font-bold text-base text-white hover:text-[#60A5FA] transition-colors inline-flex items-center gap-1.5 break-all"
+                className="font-display font-bold text-base text-[#141413] hover:text-[#C6613F] transition-colors inline-flex items-center gap-1.5 break-all"
               >
                 <span>
                   {parsedForLink.owner}/{parsedForLink.repo}
@@ -256,18 +253,18 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
               {latestCommit && (
-                <span className="font-mono text-[11px] text-[#8E8E9E] inline-flex items-center gap-1">
-                  <User className="w-3 h-3 text-emerald-400" />
+                <span className="font-mono text-[11px] text-[#5E5D59] inline-flex items-center gap-1">
+                  <User className="w-3 h-3 text-[#2E6F40]" />
                   <span>
-                    Último cambio: <strong className="text-white">{latestCommit.author}</strong> ·{' '}
+                    Último cambio: <strong className="text-[#141413]">{latestCommit.author}</strong> ·{' '}
                     {formatRelativeTimeEs(latestCommit.date)}
                   </span>
                 </span>
               )}
             </div>
           ) : (
-            <p className="text-xs text-[#8E8E9E] mt-1">
-              Vincula la URL de un repositorio público de GitHub para mostrar commits y ramas sin OAuth.
+            <p className="text-xs text-[#5E5D59] mt-1">
+              Opcional: si usáis GitHub para el código, pega el enlace aquí para ver los últimos cambios.
             </p>
           )}
         </div>
@@ -278,10 +275,10 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
               type="button"
               onClick={() => loadRepoData(githubUrl, true)}
               disabled={isLoading}
-              title="Actualizar commits y ramas desde GitHub"
-              className="h-8 px-3 border border-[#2A2A35] bg-[#14141A] hover:border-white text-xs text-[#D4D4DC] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              title="Actualizar desde GitHub"
+              className="h-8 px-3 rounded-lg border border-[#DEDAD0] bg-white hover:border-[#141413] text-xs font-medium text-[#141413] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[#60A5FA]' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[#C6613F]' : ''}`} />
               <span>Actualizar</span>
             </button>
           )}
@@ -289,33 +286,32 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
             <button
               type="button"
               onClick={() => setIsEditingUrl(true)}
-              className="h-8 px-3 border border-[#2A2A35] bg-[#14141A] hover:border-white text-xs text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-8 px-3 rounded-lg border border-[#DEDAD0] bg-white hover:border-[#D97757] text-xs font-medium text-[#141413] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Link2 className="w-3.5 h-3.5 text-[#60A5FA]" />
-              <span>{githubUrl.trim() ? 'Cambiar Repo' : 'Vincular GitHub'}</span>
+              <Link2 className="w-3.5 h-3.5 text-[#C6613F]" />
+              <span>{githubUrl.trim() ? 'Cambiar repositorio' : 'Enlazar GitHub'}</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Inline URL Form (when editing) */}
       {!readOnly && isEditingUrl && (
         <form
           onSubmit={handleSubmitUrl}
-          className="px-5 sm:px-6 py-4 border-b border-[#22222A] bg-[#111116] flex flex-col sm:flex-row gap-2"
+          className="px-5 sm:px-6 py-4 border-b border-[#E6E4DD] bg-[#F3F1EC] flex flex-col sm:flex-row gap-2"
         >
           <input
             type="text"
             value={urlDraft}
             onChange={(e) => setUrlDraft(e.target.value)}
             placeholder="https://github.com/usuario/mi-repositorio-publico"
-            className="flex-1 h-9 px-3 bg-[#09090B] border border-[#2A2A35] font-mono text-xs text-white focus:outline-none focus:border-white"
+            className="flex-1 h-9 px-3 rounded-lg bg-white border border-[#DEDAD0] font-mono text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
           />
           <div className="flex items-center gap-2">
             <button
               type="submit"
               disabled={isSaving}
-              className="h-9 px-4 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-4 rounded-lg bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{isSaving ? 'Guardando...' : 'Guardar'}</span>
@@ -326,7 +322,7 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
                 setUrlDraft(githubUrl);
                 setIsEditingUrl(false);
               }}
-              className="h-9 px-3 border border-[#2A2A35] bg-[#14141A] text-xs text-[#A1A1B2] hover:text-white cursor-pointer"
+              className="h-9 px-3 rounded-lg border border-[#DEDAD0] bg-white text-xs text-[#5E5D59] hover:text-[#141413] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -334,128 +330,98 @@ export const GitHubRepoWidget: React.FC<GitHubRepoWidgetProps> = ({
         </form>
       )}
 
-      {/* Body States */}
-      <div className="p-5 sm:p-6">
-        {!githubUrl.trim() ? (
-          <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#8E8E9E]">
-            <p>
-              No hay ningún repositorio de GitHub vinculado todavía. Pega la URL pública del repo
-              para que el equipo y el profesor vean los últimos 5 commits y ramas activas.
-            </p>
-            {!readOnly && onSaveUrl && !isEditingUrl && (
-              <button
-                type="button"
-                onClick={() => setIsEditingUrl(true)}
-                className="h-9 px-4 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
-              >
-                + Pegar URL de GitHub
-              </button>
-            )}
-          </div>
-        ) : isLoading ? (
-          <div className="space-y-2.5">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="h-11 bg-[#14141C] border border-[#1E1E27] animate-pulse"
-              />
-            ))}
-          </div>
-        ) : errorMessage ? (
-          <div className="border border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <div className="space-y-1 min-w-0">
-              <p className="font-mono text-[11px] uppercase text-amber-300 font-bold">
-                AVISO DE CONEXIÓN CON GITHUB
-              </p>
-              <p className="text-xs text-[#E4E4EC] leading-relaxed">{errorMessage}</p>
+      {(githubUrl.trim() || isEditingUrl) && (
+        <div className="p-5 sm:p-6">
+          {isLoading ? (
+            <div className="space-y-2.5">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="h-11 rounded-lg bg-[#FAF9F5] border border-[#E6E4DD] animate-pulse"
+                />
+              ))}
             </div>
-          </div>
-        ) : data ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left 8 Cols: Last 5 Commits */}
-            <div className="lg:col-span-8 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] uppercase text-[#8E8E9E]">
-                  ÚLTIMOS {data.commits.length} COMMITS
-                </span>
-                <span className="font-mono text-[10px] text-[#6E6E7E]">API PÚBLICA GITHUB</span>
-              </div>
-
-              {data.commits.length === 0 ? (
-                <p className="text-xs text-[#8E8E9E] py-3">
-                  El repositorio todavía no tiene commits publicados.
+          ) : errorMessage ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-start gap-3">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div className="space-y-1 min-w-0">
+                <p className="text-xs font-semibold text-amber-900">
+                  No se pudo cargar el repositorio
                 </p>
-              ) : (
-                <div className="divide-y divide-[#1E1E27] border border-[#22222A] bg-[#111116]">
-                  {data.commits.map((commit) => (
-                    <a
-                      key={commit.sha}
-                      href={commit.htmlUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-3 flex items-start justify-between gap-3 hover:bg-[#171720] transition-colors group"
-                    >
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <GitCommitHorizontal className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-white group-hover:text-[#60A5FA] transition-colors truncate">
-                            {commit.message}
-                          </p>
-                          <p className="font-mono text-[11px] text-[#8E8E9E] mt-0.5 tabular-nums">
-                            <span className="text-[#C4C4D0]">{commit.author}</span> ·{' '}
-                            {formatRelativeTimeEs(commit.date)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] text-[#7E7E8E] group-hover:text-white">
-                        <span>{commit.shortSha}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </div>
-                    </a>
-                  ))}
-                </div>
-              )}
+                <p className="text-xs text-amber-800 leading-relaxed">{errorMessage}</p>
+              </div>
             </div>
+          ) : data ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-8 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#5E5D59]">
+                    Últimos {data.commits.length} cambios subidos (commits)
+                  </span>
+                </div>
 
-            {/* Right 4 Cols: Active Branches + Last Push Summary */}
-            <div className="lg:col-span-4 space-y-4">
-              <div className="space-y-2">
-                <span className="font-mono text-[11px] uppercase text-[#8E8E9E] block">
-                  RAMAS ACTIVAS ({data.branches.length})
-                </span>
-                {data.branches.length === 0 ? (
-                  <p className="text-xs text-[#7E7E8E]">Sin ramas visibles.</p>
+                {data.commits.length === 0 ? (
+                  <p className="text-xs text-[#5E5D59] py-3">
+                    El repositorio todavía no tiene commits publicados.
+                  </p>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {data.branches.map((branch) => (
-                      <span
-                        key={branch}
-                        className="px-2.5 py-1 border border-[#2A2A35] bg-[#14141A] font-mono text-[11px] text-[#D4D4DC] inline-flex items-center gap-1.5"
+                  <div className="divide-y divide-[#EFECE6] rounded-xl border border-[#E6E4DD] bg-[#FAF9F5] overflow-hidden">
+                    {data.commits.map((commit) => (
+                      <a
+                        key={commit.sha}
+                        href={commit.htmlUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-3 flex items-start justify-between gap-3 hover:bg-white transition-colors group"
                       >
-                        <GitBranch className="w-3 h-3 text-emerald-400" />
-                        <span>{branch}</span>
-                      </span>
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <GitCommitHorizontal className="w-4 h-4 text-[#C6613F] shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#141413] group-hover:text-[#C6613F] transition-colors truncate">
+                              {commit.message}
+                            </p>
+                            <p className="font-mono text-[11px] text-[#87867F] mt-0.5 tabular-nums">
+                              <span className="text-[#5E5D59]">{commit.author}</span> ·{' '}
+                              {formatRelativeTimeEs(commit.date)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] text-[#87867F] group-hover:text-[#141413]">
+                          <span>{commit.shortSha}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </div>
+                      </a>
                     ))}
                   </div>
                 )}
               </div>
 
-              {latestCommit && (
-                <div className="border border-[#22222A] bg-[#111116] p-3.5 space-y-1">
-                  <span className="font-mono text-[10px] uppercase text-[#8E8E9E] block">
-                    ÚLTIMA PERSONA EN SUBIR CAMBIOS
+              <div className="lg:col-span-4 space-y-4">
+                <div className="space-y-2">
+                  <span className="text-xs font-semibold text-[#5E5D59] block">
+                    Ramas activas ({data.branches.length})
                   </span>
-                  <p className="font-display font-bold text-sm text-white">{latestCommit.author}</p>
-                  <p className="font-mono text-[11px] text-[#60A5FA] tabular-nums">
-                    {formatRelativeTimeEs(latestCommit.date)} · {latestCommit.shortSha}
-                  </p>
+                  {data.branches.length === 0 ? (
+                    <p className="text-xs text-[#87867F]">Sin ramas visibles.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {data.branches.map((branch) => (
+                        <span
+                          key={branch}
+                          className="px-2.5 py-1 rounded-md border border-[#E6E4DD] bg-[#FAF9F5] font-mono text-xs text-[#141413] inline-flex items-center gap-1.5"
+                        >
+                          <GitBranch className="w-3.5 h-3.5 text-[#2E6F40]" />
+                          <span>{branch}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 };

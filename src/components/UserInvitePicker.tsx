@@ -27,7 +27,7 @@ export const UserInvitePicker: React.FC<UserInvitePickerProps> = ({
   onRemoveUser,
   canKickMembers = false,
   onKickMember,
-  label = 'Invitar compañeros (busca usuarios registrados)',
+  label = 'Invitar compañeros de clase',
 }) => {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
@@ -45,7 +45,6 @@ export const UserInvitePicker: React.FC<UserInvitePickerProps> = ({
     [selectedUsers]
   );
 
-  // Deduplicate users by username (preferring entries with firebaseUid)
   const uniqueRegisteredUsers = useMemo(() => {
     const map = new Map<string, StudentAccount>();
     for (const u of allUsers) {
@@ -91,26 +90,24 @@ export const UserInvitePicker: React.FC<UserInvitePickerProps> = ({
 
   return (
     <div className="space-y-2.5">
-      <label className="block font-mono text-[11px] uppercase text-[#A1A1B2]">{label}</label>
+      <label className="block text-xs font-semibold text-[#141413]">{label}</label>
 
-      {/* Search Box */}
       <div className="relative">
-        <Search className="w-3.5 h-3.5 text-[#7E7E8E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-4 h-4 text-[#87867F] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
           value={query}
           onFocus={() => setIsFocused(true)}
           onBlur={() => window.setTimeout(() => setIsFocused(false), 180)}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Escribe un nombre o @usuario registrado..."
-          className="w-full h-10 pl-9 pr-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
+          placeholder="Busca por nombre o @usuario para enviarle invitación..."
+          className="w-full h-10 pl-10 pr-3.5 rounded-lg bg-[#FAF9F5] border border-[#DEDAD0] text-sm text-[#141413] placeholder:text-[#87867F] focus:outline-none focus:border-[#D97757]"
         />
 
-        {/* Live Dropdown of Real Registered Users */}
         {(isFocused || trimmedQuery.length > 0) && (
-          <div className="absolute left-0 right-0 top-full mt-1 z-30 border border-[#2E2E3A] bg-[#0B0B0F] shadow-2xl max-h-52 overflow-y-auto">
+          <div className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-[#DEDAD0] bg-white shadow-lg max-h-52 overflow-y-auto">
             {matchingUsers.length > 0 ? (
-              <div className="divide-y divide-[#1D1D25]">
+              <div className="divide-y divide-[#EFECE6]">
                 {matchingUsers.map((u) => (
                   <button
                     key={u.username}
@@ -120,54 +117,53 @@ export const UserInvitePicker: React.FC<UserInvitePickerProps> = ({
                       onAddUser(u);
                       setQuery('');
                     }}
-                    className="w-full px-3.5 py-2.5 text-left hover:bg-[#16161F] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className="w-full px-3.5 py-2.5 text-left hover:bg-[#FAF9F5] flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white truncate">
+                      <p className="text-xs font-semibold text-[#141413] truncate">
                         {u.displayName}{' '}
-                        <span className="font-mono text-[#60A5FA] font-normal">@{u.username}</span>
+                        <span className="font-mono text-[#D97757] font-normal">@{u.username}</span>
                       </p>
-                      <p className="font-mono text-[10px] text-[#7E7E8E] truncate">{u.role}</p>
+                      <p className="text-[11px] text-[#87867F] truncate">{u.role}</p>
                     </div>
-                    <span className="px-2 py-1 border border-[#3B82F6]/40 bg-[#3B82F6]/10 font-mono text-[10px] text-[#60A5FA] inline-flex items-center gap-1 shrink-0">
-                      <UserPlus className="w-3 h-3" />
+                    <span className="px-2.5 py-1 rounded-md border border-[#D97757]/30 bg-[#FBEAE4] text-xs font-medium text-[#C6613F] inline-flex items-center gap-1 shrink-0">
+                      <UserPlus className="w-3.5 h-3.5" />
                       Invitar
                     </span>
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="px-3.5 py-3 text-xs text-[#8E8E9E]">
+              <div className="px-4 py-3 text-xs text-[#5E5D59]">
                 {trimmedQuery
-                  ? `No hay ningún usuario registrado disponible que coincida con «${trimmedQuery}».`
-                  : 'No hay más usuarios registrados disponibles para invitar. Pide a tus compañeros que creen su cuenta y conecten Google.'}
+                  ? `No se encontró ningún alumno disponible con «${trimmedQuery}».`
+                  : 'No hay más compañeros disponibles para invitar. Pídeles que entren con su cuenta de Google.'}
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Selected Users to Send Invitations To */}
       {selectedUsers.length > 0 && (
         <div className="space-y-1.5 pt-1">
-          <span className="font-mono text-[10px] uppercase text-[#60A5FA] block">
-            SE ENVIARÁ INVITACIÓN A ({selectedUsers.length}):
+          <span className="text-xs font-medium text-[#C6613F] block">
+            Recibirán invitación al guardar ({selectedUsers.length}):
           </span>
           <div className="flex flex-wrap gap-1.5">
             {selectedUsers.map((u) => (
               <span
                 key={u.username}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#3B82F6]/50 bg-[#3B82F6]/15 font-mono text-[11px] text-white"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#D97757]/40 bg-[#FBEAE4] font-mono text-xs text-[#141413]"
               >
-                <Check className="w-3 h-3 text-[#60A5FA]" />
+                <Check className="w-3.5 h-3.5 text-[#C6613F]" />
                 <span>@{u.username}</span>
                 <button
                   type="button"
                   onClick={() => onRemoveUser(u.username)}
-                  className="text-[#9E9EAE] hover:text-white cursor-pointer"
+                  className="text-[#5E5D59] hover:text-[#141413] cursor-pointer"
                   aria-label={`Quitar a ${u.username}`}
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </span>
             ))}
@@ -175,11 +171,10 @@ export const UserInvitePicker: React.FC<UserInvitePickerProps> = ({
         </div>
       )}
 
-      {/* Existing Members & Pending Invites Summary */}
       {(existingMemberUsernames.length > 0 || pendingInviteUsernames.length > 0) && (
         <div className="space-y-1.5 pt-1">
-          <span className="font-mono text-[10px] uppercase text-[#8E8E9E] block">
-            MIEMBROS ACTUALES DEL PROYECTO ({existingMemberUsernames.length}):
+          <span className="text-xs font-medium text-[#5E5D59] block">
+            Compañeros en este proyecto ({existingMemberUsernames.length}):
           </span>
           <div className="flex flex-wrap gap-1.5">
             {existingMemberUsernames.map((uname) => {
@@ -188,22 +183,24 @@ export const UserInvitePicker: React.FC<UserInvitePickerProps> = ({
               return (
                 <span
                   key={`member_${uname}`}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#2A2A35] bg-[#14141A] font-mono text-[11px] text-[#E4E4EC]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#E6E4DD] bg-[#FAF9F5] font-mono text-xs text-[#141413]"
                 >
-                  <Shield className="w-3 h-3 text-emerald-400 shrink-0" />
+                  <Shield className="w-3.5 h-3.5 text-[#2E6F40] shrink-0" />
                   <span>@{uname}</span>
                   {isOwnerChip && (
-                    <span className="text-[9px] uppercase text-[#60A5FA]">creador</span>
+                    <span className="text-[10px] font-sans font-semibold text-[#C6613F]">
+                      creador
+                    </span>
                   )}
                   {canKickMembers && !isOwnerChip && onKickMember && (
                     <button
                       type="button"
                       onClick={() => onKickMember(uname)}
-                      title={`Expulsar a @${uname} del proyecto`}
-                      aria-label={`Expulsar a @${uname} del proyecto`}
-                      className="ml-0.5 p-0.5 text-[#8E8E9E] hover:text-rose-400 transition-colors cursor-pointer"
+                      title={`Quitar a @${uname} del proyecto`}
+                      aria-label={`Quitar a @${uname} del proyecto`}
+                      className="ml-0.5 p-0.5 text-[#87867F] hover:text-[#B91C1C] transition-colors cursor-pointer"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </span>
@@ -212,9 +209,9 @@ export const UserInvitePicker: React.FC<UserInvitePickerProps> = ({
             {pendingInviteUsernames.map((uname) => (
               <span
                 key={`pending_${uname}`}
-                className="inline-flex items-center gap-1 px-2.5 py-1 border border-amber-500/30 bg-amber-500/10 font-mono text-[11px] text-amber-300"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-amber-300 bg-amber-50 font-mono text-xs text-amber-800"
               >
-                <Clock className="w-3 h-3" />@{uname} (pendiente)
+                <Clock className="w-3.5 h-3.5" />@{uname} (invitación pendiente)
               </span>
             ))}
           </div>

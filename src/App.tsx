@@ -554,8 +554,8 @@ export default function App() {
     'all'
   );
 
-  // Spacious Multi-Section Navigation (8 Dedicated Bento Tabs)
-  const [activeSection, setActiveSection] = useState<BentoSectionTab>('overview');
+  // Beginner-Friendly Navigation (Default directly to 'files' inside the project)
+  const [activeSection, setActiveSection] = useState<BentoSectionTab>('files');
   const [currentFolderId, setCurrentFolderId] = useState<string>('root');
 
   // Create File from Google Docs/Sheets/Slides Share Link Modal
@@ -3943,18 +3943,18 @@ export default function App() {
 
   if (isLoadingWorkspace || !firebaseAuthChecked) {
     return (
-      <div className="min-h-screen bg-[#09090B] text-[#F4F4F6] flex items-center justify-center p-6">
-        <div className="border border-[#24242E] bg-[#0E0E12] px-6 py-5 flex items-center gap-3">
-          <RefreshCw className="w-4 h-4 text-[#3B82F6] animate-spin" />
-          <span className="font-mono text-xs tracking-wider uppercase text-[#A1A1B2]">
-            Conectando con Proyectos Nebrija App en tiempo real...
+      <div className="min-h-screen bg-[#FAF9F5] text-[#141413] flex items-center justify-center p-6">
+        <div className="rounded-2xl border border-[#E6E4DD] bg-white px-6 py-5 shadow-xs flex items-center gap-3">
+          <RefreshCw className="w-4 h-4 text-[#D97757] animate-spin" />
+          <span className="text-xs font-medium text-[#5E5D59]">
+            Cargando tu espacio de trabajo...
           </span>
         </div>
       </div>
     );
   }
 
-  // 1. INTERACTIVE 6-CARD ANIMATED BENTO TOUR (Shown automatically the first time you open the web or app)
+  // 1. AUTOMATIC FIRST-TIME ONBOARDING GUIDE
   if (showOnboarding && !currentUser) {
     return (
       <ChikiOnboardingModal
@@ -3966,74 +3966,51 @@ export default function App() {
     );
   }
 
-  // 2. PUBLIC HOMEPAGE FOR "PROYECTOS NEBRIJA APP" (100% PUBLIC CONTENT + INTEGRATED ACCESS)
+  // 2. PUBLIC WELCOME & LOGIN PAGE (CLAUDE WARM PARCMENT AESTHETIC, BEGINNER-FRIENDLY)
   if (!currentUser) {
     return (
-      <div className="min-h-screen bento-grid-bg text-[#F4F4F6] flex flex-col justify-between">
-        {/* Top Bar Contract (Exact Brand Match: Proyectos Nebrija App) */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-6 px-6 py-4 border-b border-[#22222A] bg-[#09090B]/95">
-          <div className="flex items-center gap-2.5 shrink-0">
+      <div className="min-h-screen bg-[#FAF9F5] text-[#141413] flex flex-col justify-between">
+        {/* Clean Header (No Descargar App button) */}
+        <header className="sticky top-0 z-30 border-b border-[#E6E4DD] bg-[#FAF9F5]/95 backdrop-blur-xs">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-8 py-4">
             <a
               href="/"
               onClick={(e) => {
                 e.preventDefault();
                 navigateTo('/');
               }}
-              className="inline-flex items-center gap-2.5 font-display font-bold text-base tracking-tight text-white whitespace-nowrap"
+              className="inline-flex items-center gap-2.5 font-display font-bold text-lg tracking-tight text-[#141413] whitespace-nowrap"
             >
-              <BrandLogo size={24} />
-              <span>Proyectos Nebrija App</span>
+              <BrandLogo size={28} />
+              <span>Proyectos Nebrija</span>
             </a>
-            <span className="hidden sm:inline font-mono text-[10px] text-[#60A5FA] border border-[#2A2A35] bg-[#121218] px-2 py-0.5">
-              CHIKIHUB
-            </span>
-          </div>
 
-          <nav className="hidden lg:flex items-center gap-6 text-xs font-medium text-[#8E8E9E]">
-            <a href="#funciones" className="hover:text-white transition-colors whitespace-nowrap">
-              Funciones
-            </a>
-            <a href="#google-workspace" className="hover:text-white transition-colors whitespace-nowrap">
-              Google Drive & Docs
-            </a>
-            <a
-              href="/privacidad"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo('/privacidad');
-              }}
-              className="hover:text-white transition-colors whitespace-nowrap"
-            >
-              Política de Privacidad
-            </a>
-            <a
-              href="/terminos"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo('/terminos');
-              }}
-              className="hover:text-white transition-colors whitespace-nowrap"
-            >
-              Términos de Servicio
-            </a>
-          </nav>
+            <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#5E5D59]">
+              <a href="#como-funciona" className="hover:text-[#141413] transition-colors">
+                Cómo funciona
+              </a>
+              <a
+                href="/privacidad"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo('/privacidad');
+                }}
+                className="hover:text-[#141413] transition-colors"
+              >
+                Política de Privacidad
+              </a>
+              <a
+                href="/terminos"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo('/terminos');
+                }}
+                className="hover:text-[#141413] transition-colors"
+              >
+                Términos de Servicio
+              </a>
+            </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={isCheckingInstallerDownload}
-              onClick={() => void handleDesktopHeaderAction()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-[#3B82F6]/45 bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 text-[#93C5FD] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-            >
-              {isTauriDesktopApp() ? (
-                <Monitor className="w-3.5 h-3.5" />
-              ) : (
-                <Download className="w-3.5 h-3.5" />
-              )}
-              <span className="hidden sm:inline">
-                {isTauriDesktopApp() ? 'Widgets PC' : 'App Windows (.exe)'}
-              </span>
-            </button>
             <button
               type="button"
               onClick={() => {
@@ -4043,217 +4020,93 @@ export default function App() {
                   handleGoogleAccountSignIn();
                 }
               }}
-              className="px-4 py-2 text-xs font-semibold bg-white hover:bg-zinc-200 text-[#09090B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#D97757] hover:bg-[#C6613F] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             >
-              {needsProfileSetup ? 'Completar Perfil' : 'Entrar con Google'}
+              {needsProfileSetup ? 'Completar mi perfil' : 'Entrar con Google'}
             </button>
           </div>
         </header>
 
-        {showInstallerPendingModal && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setShowInstallerPendingModal(false);
-            }}
-          >
-            <div className="w-full max-w-md rounded-2xl border border-[#24242E] bg-[#0E0E12] p-6 text-[#F4F4F6] shadow-2xl space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <BrandLogo size={28} />
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">
-                      Falta publicar el archivo .exe en GitHub
-                    </h3>
-                    <p className="text-[11px] text-[#8E8E9E]">
-                      El instalador se compila gratis en Windows mediante GitHub Actions
-                    </p>
+        {/* Main Welcome Content */}
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-14 space-y-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left 7 Cols: Clear, Beginner-Friendly Explanation */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FBEAE4] border border-[#D97757]/30 text-xs font-semibold text-[#C6613F]">
+                <span>Plataforma de trabajos en grupo · 100% gratuita</span>
+              </div>
+
+              <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#141413] tracking-tight leading-[1.12]">
+                Organiza los proyectos de clase con tu equipo de forma sencilla.
+              </h1>
+
+              <p className="text-base text-[#5E5D59] leading-relaxed max-w-2xl">
+                Un espacio claro donde todos los compañeros del grupo podéis subir archivos, editar documentos juntos en{' '}
+                <strong className="text-[#141413]">Google Docs, Sheets y Slides</strong>, repartir tareas y descargar todo el proyecto en{' '}
+                <code className="font-mono text-[#141413]">.ZIP</code> cuando toque entregarlo.
+              </p>
+
+              {/* 3 Simple Step Cards: How It Works */}
+              <div id="como-funciona" className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                <div className="p-5 rounded-2xl border border-[#E6E4DD] bg-white space-y-2 shadow-2xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#FBEAE4] text-[#C6613F] flex items-center justify-center font-display font-bold text-base">
+                    1
                   </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowInstallerPendingModal(false)}
-                  className="rounded-lg border border-[#22222A] p-1.5 text-[#8E8E9E] hover:text-white cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <ol className="space-y-2 text-xs text-[#C8C8D4] leading-relaxed">
-                <li>
-                  1. Sube este proyecto a tu repositorio de GitHub y abre{' '}
-                  <strong className="text-white">Actions -&gt; Build Windows Desktop App -&gt; Run workflow</strong>.
-                </li>
-                <li>
-                  2. Se generara automaticamente la Release con{' '}
-                  <span className="font-mono text-[#60A5FA]">Proyectos-Nebrija-Setup-Windows.exe</span>.
-                </li>
-                <li>
-                  3. Pega la URL de descarga del .exe en Vercel como variable{' '}
-                  <span className="font-mono text-[#60A5FA]">VITE_WINDOWS_INSTALLER_URL</span> (o guardalo en{' '}
-                  <span className="font-mono text-white">public/downloads/</span>) para que este boton lo descargue directo con 1 clic.
-                </li>
-              </ol>
-              <div className="flex justify-end pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowInstallerPendingModal(false)}
-                  className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-xs font-semibold text-white cursor-pointer"
-                >
-                  Entendido
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Public Informational Hero + Integrated Bento Access Grid */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-8">
-          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-px bg-[#22222A] border border-[#22222A]">
-            {/* Left Bento Column (7 cols): Full Public App Information (Zero Login Wall) */}
-            <div className="lg:col-span-7 bg-[#0E0E12] flex flex-col justify-between">
-              <div className="p-6 sm:p-8 border-b border-[#22222A]">
-                <p className="font-mono text-xs text-[#60A5FA] mb-2">
-                  PROYECTOS NEBRIJA APP · PLATAFORMA COLABORATIVA DE INFORMÁTICA
-                </p>
-                <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight mb-3">
-                  Proyectos Nebrija App
-                </h1>
-                <p className="text-sm text-[#B4B4C2] leading-relaxed mb-4">
-                  Espacio colaborativo gratuito creado para equipos de estudiantes de informática.
-                  Centraliza las carpetas del proyecto, vincula y edita documentos en{' '}
-                  <strong className="text-white">Google Docs, Google Sheets y Google Slides</strong>,
-                  organiza tareas por responsable y extrae cualquier carpeta completa en{' '}
-                  <code className="text-white font-mono">.ZIP</code> desde distintos portátiles.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <a
-                    href="/privacidad"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateTo('/privacidad');
-                    }}
-                    className="h-10 px-4 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-xs text-[#D4D4DC] font-medium inline-flex items-center gap-2"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Política de Privacidad</span>
-                  </a>
-                </div>
-              </div>
-
-              {/* 2x2 Sub-Bento Capabilities Grid */}
-              <div id="funciones" className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#22222A]">
-                <div className="p-6 bg-[#0E0E12]">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-display font-semibold text-sm text-white">
-                      Google Docs, Sheets y Slides
-                    </span>
-                    <FileSpreadsheet className="w-4 h-4 text-[#60A5FA]" />
-                  </div>
-                  <p className="text-xs text-[#8E8E9E] leading-relaxed">
-                    Crea archivos compartidos pegando enlaces de Google o sube{' '}
-                    <code className="text-white">.DOCX</code>,{' '}
-                    <code className="text-white">.XLSX</code> y{' '}
-                    <code className="text-white">.PPTX</code> para abrirlos directamente en los
-                    editores de Google Workspace.
+                  <h2 className="font-display font-bold text-base text-[#141413]">
+                    Crea o únete a tu grupo
+                  </h2>
+                  <p className="text-xs text-[#5E5D59] leading-relaxed">
+                    Entra con Google, elige tu <code className="font-mono text-[#141413]">@usuario</code> y crea un proyecto o únete al que haya creado tu compañero.
                   </p>
                 </div>
 
-                <div className="p-6 bg-[#0E0E12]">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-display font-semibold text-sm text-white">
-                      Subida y Extracción .ZIP
-                    </span>
-                    <Download className="w-4 h-4 text-emerald-400" />
+                <div className="p-5 rounded-2xl border border-[#E6E4DD] bg-white space-y-2 shadow-2xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#FBEAE4] text-[#C6613F] flex items-center justify-center font-display font-bold text-base">
+                    2
                   </div>
-                  <p className="text-xs text-[#8E8E9E] leading-relaxed">
-                    Sube carpetas con subcarpetas anidadas (como prácticas de redes, scripts o
-                    memorias) y extrae cualquier directorio comprimido en <code className="text-white">.ZIP</code>.
+                  <h2 className="font-display font-bold text-base text-[#141413]">
+                    Sube archivos y Google Docs
+                  </h2>
+                  <p className="text-xs text-[#5E5D59] leading-relaxed">
+                    Sube archivos desde tu ordenador o pega el enlace de un documento de Google para editarlo todos a la vez.
                   </p>
                 </div>
 
-                <div className="p-6 bg-[#0E0E12]">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-display font-semibold text-sm text-white">
-                      Cuota 100% Gratuita
-                    </span>
-                    <HardDrive className="w-4 h-4 text-amber-400" />
+                <div className="p-5 rounded-2xl border border-[#E6E4DD] bg-white space-y-2 shadow-2xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#FBEAE4] text-[#C6613F] flex items-center justify-center font-display font-bold text-base">
+                    3
                   </div>
-                  <p className="text-xs text-[#8E8E9E] leading-relaxed tabular-nums">
-                    Hasta {MAX_ACTIVE_PROJECTS} proyectos activos y{' '}
-                    {formatBytes(MAX_PROJECT_STORAGE_BYTES)} por proyecto con acceso protegido para
-                    compañeros autorizados.
-                  </p>
-                </div>
-
-                <div className="p-6 bg-[#0E0E12]">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-display font-semibold text-sm text-white">
-                      IA Contextual, Tareas y Avisos
-                    </span>
-                    <Sparkles className="w-4 h-4 text-white" />
-                  </div>
-                  <p className="text-xs text-[#8E8E9E] leading-relaxed">
-                    Panel de tareas con fecha de entrega, tablón de avisos del equipo y asistente IA
-                    exclusivo enfocado en el proyecto activo.
+                  <h2 className="font-display font-bold text-base text-[#141413]">
+                    Reparte tareas y descarga .ZIP
+                  </h2>
+                  <p className="text-xs text-[#5E5D59] leading-relaxed">
+                    Apunta qué hace cada uno (o tareas para todo el grupo) y descarga la carpeta entera en <code className="font-mono text-[#141413]">.ZIP</code> con un clic.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Right Bento Column (5 cols): Real Personal Account Sign-In + First-Time Profile Setup */}
+            {/* Right 5 Cols: Clean Sign-In / First-Time @Username Setup Card */}
             <div
               id="acceso-grupo"
-              className="lg:col-span-5 bg-[#0B0B0F] p-6 sm:p-8 flex flex-col justify-between"
+              className="lg:col-span-5 rounded-2xl border border-[#DEDAD0] bg-white p-6 sm:p-8 shadow-sm space-y-6"
             >
               {!needsProfileSetup ? (
                 <div className="space-y-6">
-                  <div className="flex items-center justify-between pb-4 border-b border-[#22222A]">
-                    <div>
-                      <h2 className="font-display font-bold text-lg text-white">
-                        Tu Cuenta Personal
-                      </h2>
-                      <p className="text-xs text-[#8E8E9E]">
-                        Sincronización instantánea en la nube para todos los compañeros
-                      </p>
-                    </div>
-                    <span className="font-mono text-[11px] text-[#60A5FA] tabular-nums">
-                      01 / ACCESO
+                  <div className="space-y-1.5 border-b border-[#E6E4DD] pb-4">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#C6613F]">
+                      Acceso de estudiantes
                     </span>
-                  </div>
-
-                  <div className="space-y-3 border border-[#22222A] bg-[#0E0E12] p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 border border-[#3B82F6]/40 bg-[#3B82F6]/10 flex items-center justify-center text-[#60A5FA] shrink-0">
-                        <Users className="w-4 h-4" />
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-xs font-semibold text-white">
-                          Cada alumno usa su propia cuenta
-                        </p>
-                        <p className="text-[11px] text-[#8E8E9E] leading-relaxed">
-                          Entra con tu cuenta de Google personal y elige tu <code className="text-white">@usuario</code>. Así podrás explorar proyectos de clase, recibir invitaciones en directo y colaborar desde cualquier navegador o móvil.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3 pt-2 border-t border-[#1D1D25]">
-                      <div className="w-8 h-8 border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
-                        <Zap className="w-4 h-4" />
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-xs font-semibold text-white">
-                          Cambios al instante sin refrescar
-                        </p>
-                        <p className="text-[11px] text-[#8E8E9E] leading-relaxed">
-                          Si un compañero crea, edita o elimina un archivo, carpeta, tarea o invitación, se actualiza en tu pantalla en milisegundos.
-                        </p>
-                      </div>
-                    </div>
+                    <h2 className="font-display font-bold text-2xl text-[#141413]">
+                      Entra a tu espacio de trabajo
+                    </h2>
+                    <p className="text-xs text-[#5E5D59]">
+                      Inicia sesión con tu cuenta de Google para ver tus proyectos en tiempo real.
+                    </p>
                   </div>
 
                   {authError && (
-                    <div className="p-3 border border-rose-500/40 bg-rose-500/10 text-xs text-rose-300">
+                    <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-xs text-[#B91C1C]">
                       {authError}
                     </div>
                   )}
@@ -4262,16 +4115,12 @@ export default function App() {
                     type="button"
                     disabled={isGoogleLoggingIn}
                     onClick={handleGoogleAccountSignIn}
-                    className="w-full h-12 bg-white hover:bg-zinc-200 disabled:opacity-60 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-3 transition-colors cursor-pointer"
+                    className="w-full h-12 rounded-xl bg-[#141413] hover:bg-[#2A2927] disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-3 transition-colors cursor-pointer shadow-xs"
                   >
                     {isGoogleLoggingIn ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        <span>
-                          {isTauriDesktopApp()
-                            ? 'Esperando confirmacion desde tu navegador...'
-                            : 'Conectando con Google...'}
-                        </span>
+                        <RefreshCw className="w-4 h-4 animate-spin text-[#D97757]" />
+                        <span>Conectando con Google...</span>
                       </>
                     ) : (
                       <>
@@ -4299,26 +4148,24 @@ export default function App() {
                   </button>
 
                   {isTauriDesktopApp() && isGoogleLoggingIn && desktopLoginPrompt && (
-                    <div className="border border-[#3B82F6]/45 bg-[#0E1320] p-4 space-y-3 text-xs">
+                    <div className="rounded-xl border border-[#D97757]/40 bg-[#FAF9F5] p-4 space-y-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#60A5FA]">
+                        <span className="font-semibold text-[#C6613F]">
                           {copiedDesktopAuthLink
-                            ? 'ENLACE COPIADO AL PORTAPAPELES'
-                            : 'ACCESO SEGURO DESDE TU NAVEGADOR'}
+                            ? 'Enlace copiado al portapapeles'
+                            : 'Continúa en tu navegador'}
                         </span>
                         <button
                           type="button"
                           onClick={() => void cancelDesktopBrowserLogin()}
-                          className="shrink-0 border border-[#3B82F6]/40 px-2.5 py-0.5 text-[11px] font-semibold text-[#BFDBFE] hover:bg-[#3B82F6]/20 hover:text-white cursor-pointer"
+                          className="shrink-0 rounded-md border border-[#DEDAD0] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5E5D59] hover:text-[#141413] cursor-pointer"
                         >
                           Cancelar
                         </button>
                       </div>
 
-                      <p className="text-[#D4D4DC] leading-relaxed text-[11px]">
-                        Abre tu navegador habitual (Chrome, Edge, Brave...) y pega este enlace con{' '}
-                        <strong className="text-white font-mono">Ctrl + V</strong>. En cuanto
-                        inicies sesión con Google allí, esta aplicación entrará sola al instante:
+                      <p className="text-[#5E5D59] leading-relaxed text-[11px]">
+                        Abre tu navegador y pega este enlace (<strong className="text-[#141413]">Ctrl + V</strong>) para iniciar sesión:
                       </p>
 
                       <div className="flex items-center gap-1.5">
@@ -4327,12 +4174,12 @@ export default function App() {
                           readOnly
                           value={desktopLoginPrompt.authUrl}
                           onFocus={(e) => e.currentTarget.select()}
-                          className="flex-1 h-9 px-2.5 bg-[#09090B] border border-[#2A2A35] font-mono text-[11px] text-[#93C5FD] focus:outline-none focus:border-[#3B82F6]"
+                          className="flex-1 h-9 px-2.5 rounded-lg bg-white border border-[#DEDAD0] font-mono text-[11px] text-[#141413]"
                         />
                         <button
                           type="button"
                           onClick={() => void handleCopyDesktopAuthUrl(desktopLoginPrompt.authUrl)}
-                          className="h-9 px-3 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold text-[11px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                          className="h-9 px-3 rounded-lg bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-[11px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                         >
                           {copiedDesktopAuthLink ? (
                             <>
@@ -4342,7 +4189,7 @@ export default function App() {
                           ) : (
                             <>
                               <Copy className="w-3.5 h-3.5" />
-                              <span>Copiar link</span>
+                              <span>Copiar</span>
                             </>
                           )}
                         </button>
@@ -4350,46 +4197,50 @@ export default function App() {
                     </div>
                   )}
 
-                  <p className="text-[11px] text-[#7E7E8E] leading-relaxed text-center">
-                    Si ya creaste tu perfil en otro ordenador o móvil, al entrar con tu Google recuperarás automáticamente todos tus proyectos, archivos e invitaciones.
-                  </p>
+                  <div className="rounded-xl bg-[#FAF9F5] border border-[#E6E4DD] p-4 space-y-2.5 text-xs text-[#5E5D59]">
+                    <div className="flex items-center gap-2 font-semibold text-[#141413]">
+                      <CheckCircle2 className="w-4 h-4 text-[#2E6F40] shrink-0" />
+                      <span>Sincronización instantánea con tu grupo</span>
+                    </div>
+                    <p className="leading-relaxed">
+                      Cada compañero entra con su propia cuenta. Todo lo que subáis o editéis aparece al instante en las pantallas de todos.
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-5">
-                  <div className="flex items-center justify-between pb-4 border-b border-[#22222A]">
-                    <div>
-                      <h2 className="font-display font-bold text-lg text-white">
-                        Completa tu Perfil
-                      </h2>
-                      <p className="text-xs text-[#8E8E9E]">
-                        Elige tu @usuario para que tus compañeros puedan invitarte
-                      </p>
-                    </div>
-                    <span className="font-mono text-[11px] text-emerald-400 tabular-nums">
-                      PASO FINAL
+                  <div className="space-y-1 border-b border-[#E6E4DD] pb-4">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#2E6F40]">
+                      Último paso
                     </span>
+                    <h2 className="font-display font-bold text-2xl text-[#141413]">
+                      Elige tu @usuario
+                    </h2>
+                    <p className="text-xs text-[#5E5D59]">
+                      Con este nombre te encontrarán tus compañeros para invitarte a los proyectos.
+                    </p>
                   </div>
 
-                  <div className="px-3.5 py-2.5 border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-emerald-300 truncate">
-                      Google conectado: <strong className="text-white">{googleUserEmail}</strong>
+                  <div className="px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[#2E6F40] truncate">
+                      Conectado: <strong className="text-[#141413]">{googleUserEmail}</strong>
                     </span>
                     <button
                       type="button"
                       onClick={handleLogoutStudent}
-                      className="text-[11px] text-[#A1A1B2] hover:text-white underline shrink-0 cursor-pointer"
+                      className="text-[11px] text-[#5E5D59] hover:text-[#141413] underline shrink-0 cursor-pointer"
                     >
-                      Cambiar cuenta
+                      Cambiar
                     </button>
                   </div>
 
                   <form onSubmit={handleCompleteCloudProfile} className="space-y-4">
                     <div>
-                      <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1.5">
-                        Tu @usuario (único en la plataforma)
+                      <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                        Tu nombre de usuario
                       </label>
                       <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm text-[#60A5FA]">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm text-[#C6613F]">
                           @
                         </span>
                         <input
@@ -4397,41 +4248,28 @@ export default function App() {
                           required
                           value={authUsername}
                           onChange={(e) => setAuthUsername(e.target.value)}
-                          placeholder="ej. adrian, lucia_dev..."
-                          className="w-full h-11 pl-8 pr-3.5 bg-[#09090B] border border-[#2A2A35] text-sm text-white focus:outline-none focus:border-white"
+                          placeholder="ej. adrian, lucia..."
+                          className="w-full h-11 pl-8 pr-3.5 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-sm text-[#141413] focus:outline-none focus:border-[#D97757]"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1.5">
-                        Nombre o Apodo visible
+                      <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                        Tu nombre visible
                       </label>
                       <input
                         type="text"
                         required
                         value={authDisplayName}
                         onChange={(e) => setAuthDisplayName(e.target.value)}
-                        placeholder="ej. Adrián (Chiki)"
-                        className="w-full h-11 px-3.5 bg-[#09090B] border border-[#2A2A35] text-sm text-white focus:outline-none focus:border-white"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1.5">
-                        Rol / Especialidad
-                      </label>
-                      <input
-                        type="text"
-                        value={authRole}
-                        onChange={(e) => setAuthRole(e.target.value)}
-                        placeholder="ej. Redes, Sistemas, Base de Datos..."
-                        className="w-full h-11 px-3.5 bg-[#09090B] border border-[#2A2A35] text-sm text-white focus:outline-none focus:border-white"
+                        placeholder="ej. Adrián Belvis"
+                        className="w-full h-11 px-3.5 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-sm text-[#141413] focus:outline-none focus:border-[#D97757]"
                       />
                     </div>
 
                     {authError && (
-                      <div className="p-3 border border-rose-500/40 bg-rose-500/10 text-xs text-rose-300">
+                      <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-xs text-[#B91C1C]">
                         {authError}
                       </div>
                     )}
@@ -4439,89 +4277,74 @@ export default function App() {
                     <button
                       type="submit"
                       disabled={isSavingProfile}
-                      className="w-full h-11 bg-white hover:bg-zinc-200 disabled:opacity-60 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full h-11 rounded-xl bg-[#D97757] hover:bg-[#C6613F] disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       {isSavingProfile ? (
                         <>
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          <span>Creando perfil en la nube...</span>
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          <span>Guardando...</span>
                         </>
                       ) : (
                         <>
-                          <UserPlus className="w-3.5 h-3.5" />
-                          <span>Crear Mi Perfil y Entrar</span>
+                          <span>Entrar a Proyectos Nebrija</span>
+                          <ArrowRight className="w-4 h-4" />
                         </>
                       )}
                     </button>
                   </form>
                 </div>
               )}
-
-              <div className="pt-6 mt-6 border-t border-[#22222A] flex items-center justify-between text-[11px] text-[#7E7E8E]">
-                <span>100% Gratis · Edición en Google Docs</span>
-                <span className="font-mono tabular-nums">MAX {MAX_ACTIVE_PROJECTS} PROYECTOS</span>
-              </div>
             </div>
           </div>
 
-          {/* Public Google Workspace & Data Transparency Bento Section (Required for OAuth Verification) */}
-          <section
-            id="google-workspace"
-            className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#22222A] border border-[#22222A]"
-          >
-            <div className="bg-[#0E0E12] p-6 space-y-2">
-              <span className="font-mono text-[11px] text-[#60A5FA] uppercase font-bold">
-                01 · USO DE GOOGLE DRIVE & DOCS
+          {/* Google Workspace Transparency Section */}
+          <section className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-[#C6613F]">
+                Google Drive y Docs
               </span>
-              <h2 className="font-display font-bold text-base text-white">
-                Por qué solicitamos conexión con Google
-              </h2>
-              <p className="text-xs text-[#9E9EAE] leading-relaxed">
-                Proyectos Nebrija App conecta con tu cuenta de Google únicamente cuando tú lo
-                autorizas para crear carpetas del proyecto en Google Drive, abrir archivos Word,
-                Excel y PowerPoint en Google Docs/Sheets/Slides y descargar la última versión en{' '}
-                <code className="text-white">.ZIP</code>.
+              <h3 className="font-display font-bold text-base text-[#141413]">
+                Integración directa con Google
+              </h3>
+              <p className="text-xs text-[#5E5D59] leading-relaxed">
+                Conectamos con tu cuenta únicamente cuando lo autorizas para abrir documentos Word, Excel y PowerPoint en Google Docs, Sheets y Slides.
               </p>
             </div>
 
-            <div className="bg-[#0E0E12] p-6 space-y-2">
-              <span className="font-mono text-[11px] text-emerald-400 uppercase font-bold">
-                02 · PRIVACIDAD Y USO LIMITADO
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-[#2E6F40]">
+                Privacidad garantizada
               </span>
-              <h2 className="font-display font-bold text-base text-white">
-                Tus archivos personales siguen privados
-              </h2>
-              <p className="text-xs text-[#9E9EAE] leading-relaxed">
-                La aplicación cumple con la Política de Datos de Usuario de las API de Google
-                (Limited Use). Solo accede a los documentos creados o vinculados dentro del proyecto,
-                nunca vende datos y permite revocar permisos en cualquier momento.
+              <h3 className="font-display font-bold text-base text-[#141413]">
+                Tus archivos personales son privados
+              </h3>
+              <p className="text-xs text-[#5E5D59] leading-relaxed">
+                Cumplimos con la política de Uso Limitado de Google API. La web solo gestiona los archivos que subas o vincules dentro de tus proyectos.
               </p>
             </div>
 
-            <div className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <span className="font-mono text-[11px] text-amber-400 uppercase font-bold">
-                  03 · DOCUMENTACIÓN LEGAL Y SOPORTE
+            <div className="space-y-2 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-[#5E5D59]">
+                  Información legal
                 </span>
-                <h2 className="font-display font-bold text-base text-white">
-                  Transparencia verificable
-                </h2>
-                <p className="text-xs text-[#9E9EAE] leading-relaxed">
-                  Consulta nuestra Política de Privacidad completa, los Términos de Servicio o
-                  contacta con el administrador en{' '}
-                  <span className="text-white font-mono">adrianbelvis14@gmail.com</span>.
+                <h3 className="font-display font-bold text-base text-[#141413]">
+                  Soporte y documentación
+                </h3>
+                <p className="text-xs text-[#5E5D59] leading-relaxed">
+                  Contacto directo: <span className="font-mono text-[#141413]">adrianbelvis14@gmail.com</span>
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 pt-1">
                 <a
                   href="/privacidad"
                   onClick={(e) => {
                     e.preventDefault();
                     navigateTo('/privacidad');
                   }}
-                  className="px-3.5 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs"
+                  className="px-3 py-1.5 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-xs font-medium text-[#141413]"
                 >
-                  Leer Política de Privacidad
+                  Política de Privacidad
                 </a>
                 <a
                   href="/terminos"
@@ -4529,7 +4352,7 @@ export default function App() {
                     e.preventDefault();
                     navigateTo('/terminos');
                   }}
-                  className="px-3.5 py-2 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-xs text-white"
+                  className="px-3 py-1.5 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-xs font-medium text-[#141413]"
                 >
                   Términos de Servicio
                 </a>
@@ -4538,12 +4361,11 @@ export default function App() {
           </section>
         </main>
 
-        {/* Public Footer with Exact App Name & Legal Links */}
-        <footer className="border-t border-[#22222A] bg-[#09090B] px-6 py-5">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8E8E9E]">
+        {/* Footer */}
+        <footer className="border-t border-[#E6E4DD] bg-white px-6 py-5">
+          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#87867F]">
             <span>
-              © 2026 <strong className="text-white">Proyectos Nebrija App</strong> (ChikiHub) ·
-              Contacto: adrianbelvis14@gmail.com
+              © 2026 <strong className="text-[#141413]">Proyectos Nebrija App</strong> (ChikiHub) · adrianbelvis14@gmail.com
             </span>
             <div className="flex items-center gap-5">
               <a
@@ -4552,7 +4374,7 @@ export default function App() {
                   e.preventDefault();
                   navigateTo('/privacidad');
                 }}
-                className="hover:text-white underline transition-colors"
+                className="hover:text-[#141413] underline transition-colors"
               >
                 Política de Privacidad
               </a>
@@ -4562,7 +4384,7 @@ export default function App() {
                   e.preventDefault();
                   navigateTo('/terminos');
                 }}
-                className="hover:text-white underline transition-colors"
+                className="hover:text-[#141413] underline transition-colors"
               >
                 Términos de Servicio
               </a>
@@ -4573,78 +4395,55 @@ export default function App() {
     );
   }
 
-  // Helper to render clean technical file extension icon
+  // Helper to render clean file icon in Claude's warm palette
   const renderTechnicalFileIcon = (docItem: DocumentItem) => {
     const ext = (docItem.extension || getFileExtension(docItem.title) || 'bin').toLowerCase();
     const editorKind = getGoogleEditorKind(ext);
 
-    let iconColor = 'text-[#A1A1B2] border-[#2A2A35] bg-[#121218]';
+    let iconColor = 'text-[#5E5D59] border-[#E6E4DD] bg-[#FAF9F5]';
     let IconComponent = FileArchive;
 
-    if (canOpenInBuiltInViewer(docItem.title, docItem.extension) && !isZipArchiveFile(docItem.title, docItem.extension)) {
-      iconColor = 'text-[#60A5FA] border-[#3B82F6]/40 bg-[#3B82F6]/10';
+    if (
+      canOpenInBuiltInViewer(docItem.title, docItem.extension) &&
+      !isZipArchiveFile(docItem.title, docItem.extension)
+    ) {
+      iconColor = 'text-[#C6613F] border-[#D97757]/30 bg-[#FBEAE4]';
       IconComponent = FileCode2;
     } else if (editorKind === 'docs') {
-      iconColor = 'text-[#60A5FA] border-[#3B82F6]/40 bg-[#3B82F6]/10';
+      iconColor = 'text-[#C6613F] border-[#D97757]/30 bg-[#FBEAE4]';
       IconComponent = FileText;
     } else if (editorKind === 'sheets') {
-      iconColor = 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10';
+      iconColor = 'text-[#2E6F40] border-emerald-200 bg-emerald-50';
       IconComponent = FileSpreadsheet;
     } else if (editorKind === 'slides') {
-      iconColor = 'text-amber-400 border-amber-500/40 bg-amber-500/10';
+      iconColor = 'text-amber-700 border-amber-200 bg-amber-50';
       IconComponent = Presentation;
     } else if (ext === 'pdf') {
-      iconColor = 'text-rose-400 border-rose-500/40 bg-rose-500/10';
+      iconColor = 'text-[#B91C1C] border-red-200 bg-red-50';
       IconComponent = FileText;
     }
 
     return (
-      <div className={`w-11 h-11 border flex items-center justify-center shrink-0 ${iconColor}`}>
+      <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${iconColor}`}>
         <IconComponent className="w-5 h-5" />
       </div>
     );
   };
 
-  // Navigation Tabs Config (Folio / ArtCraft numbered section tabs including 06 · Estadísticas & 08 · Explorar)
-  const navSections: { id: BentoSectionTab; num: string; label: string; count?: string }[] = [
-    { id: 'overview', num: '01', label: 'Resumen' },
-    {
-      id: 'files',
-      num: '02',
-      label: 'Archivos y Carpetas',
-      count: `${projectDocuments.length}`,
-    },
-    {
-      id: 'tasks',
-      num: '03',
-      label: 'Tareas',
-      count: `${taskMetrics.completed}/${taskMetrics.total}`,
-    },
-    {
-      id: 'notices',
-      num: '04',
-      label: 'Avisos',
-      count: `${projectNotices.filter((n) => !n.archived).length}`,
-    },
-    { id: 'assistant', num: '05', label: 'IA y Chat' },
-    { id: 'stats', num: '06', label: 'Estadísticas' },
-    {
-      id: 'projects',
-      num: '07',
-      label: 'Mis Proyectos',
-      count: `${myProjects.length}/${MAX_ACTIVE_PROJECTS}`,
-    },
-    {
-      id: 'explore',
-      num: '08',
-      label: 'Explorar',
-      count: `${workspace?.projects.length || 0}`,
-    },
-  ];
+  // Normalize activeSection so 'overview', 'assistant', or 'stats' map cleanly to 'files',
+  // and 'explore' maps to the unified 'projects' view.
+  const effectiveTab: 'files' | 'tasks' | 'notices' | 'projects' =
+    activeSection === 'tasks'
+      ? 'tasks'
+      : activeSection === 'notices'
+        ? 'notices'
+        : activeSection === 'projects' || activeSection === 'explore'
+          ? 'projects'
+          : 'files';
 
-  // 3. MAIN SPACIOUS MULTI-TAB BENTO WORKSPACE
+  // 3. MAIN BEGINNER-FRIENDLY WORKSPACE (CLAUDE WARM AESTHETIC)
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#F4F4F6] flex flex-col">
+    <div className="min-h-screen bg-[#FAF9F5] text-[#141413] flex flex-col">
       {/* Hidden File & Folder Upload Inputs */}
       <input
         ref={fileInputRef}
@@ -4669,19 +4468,19 @@ export default function App() {
 
       {/* Instant On-Screen Floating Invitation Alert Card */}
       {liveInviteToast && (
-        <div className="fixed top-20 right-5 z-50 w-[calc(100%-2.5rem)] max-w-sm border border-[#3B82F6] bg-[#0E0E14] shadow-2xl">
-          <div className="h-1 w-full bg-[#3B82F6]" />
+        <div className="fixed top-20 right-5 z-50 w-[calc(100%-2.5rem)] max-w-sm rounded-2xl border border-[#D97757] bg-white shadow-xl overflow-hidden">
+          <div className="h-1.5 w-full bg-[#D97757]" />
           <div className="p-4 space-y-3">
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 border border-[#3B82F6]/50 bg-[#3B82F6]/15 flex items-center justify-center text-[#60A5FA] shrink-0">
-                  <Bell className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg border border-[#D97757]/30 bg-[#FBEAE4] flex items-center justify-center text-[#C6613F] shrink-0">
+                  <Bell className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="font-mono text-[10px] uppercase text-[#60A5FA] font-bold block">
-                    NUEVA INVITACIÓN DE PROYECTO
+                  <span className="text-[11px] font-semibold uppercase text-[#C6613F] block">
+                    Invitación a un proyecto
                   </span>
-                  <p className="text-xs font-semibold text-white">
+                  <p className="text-xs font-bold text-[#141413]">
                     @{liveInviteToast.fromUsername} te ha invitado
                   </p>
                 </div>
@@ -4689,16 +4488,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setLiveInviteToast(null)}
-                className="text-[#8E8E9E] hover:text-white cursor-pointer"
+                className="text-[#87867F] hover:text-[#141413] cursor-pointer"
                 aria-label="Cerrar notificación"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-[#C4C4D0] leading-relaxed">
-              Te han invitado a colaborar en{' '}
-              <strong className="text-white">«{liveInviteToast.projectName}»</strong>
+            <p className="text-xs text-[#5E5D59] leading-relaxed">
+              Te han invitado al proyecto{' '}
+              <strong className="text-[#141413]">«{liveInviteToast.projectName}»</strong>
               {liveInviteToast.projectSubject ? ` (${liveInviteToast.projectSubject})` : ''}.
             </p>
 
@@ -4706,15 +4505,15 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleRespondInvitation(liveInviteToast, 'accepted')}
-                className="h-9 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-9 rounded-lg bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>Aceptar</span>
+                <span>Unirme</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleRespondInvitation(liveInviteToast, 'declined')}
-                className="h-9 border border-[#2E2E3A] bg-[#14141A] hover:border-rose-400 text-[#D4D4DC] hover:text-rose-300 font-semibold text-xs uppercase tracking-wider cursor-pointer"
+                className="h-9 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-red-300 text-[#5E5D59] hover:text-[#B91C1C] font-semibold text-xs cursor-pointer"
               >
                 Rechazar
               </button>
@@ -4725,19 +4524,19 @@ export default function App() {
 
       {/* Private Google Drive Link Warning & Sharing Helper Notification */}
       {privateDriveAlert && (
-        <div className="fixed bottom-16 right-5 z-50 w-[calc(100%-2.5rem)] max-w-md border border-amber-500/60 bg-[#0E0E14] shadow-2xl">
-          <div className="h-1 w-full bg-amber-400" />
-          <div className="p-4 space-y-3">
+        <div className="fixed bottom-16 right-5 z-50 w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-amber-300 bg-white shadow-xl overflow-hidden">
+          <div className="h-1.5 w-full bg-amber-500" />
+          <div className="p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 border border-amber-500/40 bg-amber-500/15 flex items-center justify-center text-amber-300 shrink-0">
-                  <Lock className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg border border-amber-200 bg-amber-50 flex items-center justify-center text-amber-700 shrink-0">
+                  <Lock className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="font-mono text-[10px] uppercase text-amber-400 font-bold block">
-                    ENLACE PRIVADO DE GOOGLE DRIVE DETECTADO
+                  <span className="text-[11px] font-semibold uppercase text-amber-800 block">
+                    Importante: Documento en modo privado
                   </span>
-                  <p className="text-xs font-semibold text-white truncate max-w-[260px]">
+                  <p className="text-xs font-bold text-[#141413] truncate max-w-[260px]">
                     {privateDriveAlert.docTitle}
                   </p>
                 </div>
@@ -4745,30 +4544,26 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setPrivateDriveAlert(null)}
-                className="text-[#8E8E9E] hover:text-white cursor-pointer"
+                className="text-[#87867F] hover:text-[#141413] cursor-pointer"
                 aria-label="Cerrar aviso"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="text-xs text-[#C4C4D0] leading-relaxed space-y-1.5">
+            <div className="text-xs text-[#5E5D59] leading-relaxed space-y-1.5">
               <p>
-                Para que tus compañeros puedan ver y editar este archivo sin que les salga{' '}
-                <strong className="text-white">«Necesitas acceso»</strong>:
+                Por defecto Google crea los archivos en privado. Para que tus compañeros puedan entrar y editar:
               </p>
-              <ol className="list-decimal list-inside space-y-1 text-[11px] text-[#A1A1B2]">
+              <ol className="list-decimal list-inside space-y-1 text-xs text-[#141413]">
                 <li>
-                  Abre el documento en Google y pulsa el botón{' '}
-                  <strong className="text-white">Compartir</strong> (arriba a la derecha).
+                  Pulsa abajo en <strong>Abrir en Google para compartir</strong> y dale al botón <strong>Compartir</strong> (arriba a la derecha).
                 </li>
                 <li>
-                  En <em>Acceso general</em>, cámbialo de <em>Restringido</em> a{' '}
-                  <strong className="text-amber-300">Cualquier persona con el enlace</strong> (modo{' '}
-                  <strong className="text-white">Editor</strong>).
+                  Cambia <em>Restringido</em> a <strong className="text-[#C6613F]">Cualquier persona con el enlace</strong> (permiso <strong>Editor</strong>).
                 </li>
                 <li>
-                  Pulsa <strong className="text-white">Copiar enlace</strong> y actualízalo aquí si ha cambiado.
+                  Copia el nuevo enlace y pégalo pulsando <strong>Cambiar enlace</strong>.
                 </li>
               </ol>
             </div>
@@ -4778,10 +4573,10 @@ export default function App() {
                 href={privateDriveAlert.helperUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 h-9 px-3 bg-amber-400 hover:bg-amber-300 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
+                className="flex-1 h-9 px-3 rounded-lg bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>Abrir ajustes de compartir</span>
+                <span>Abrir en Google para compartir</span>
               </a>
               <button
                 type="button"
@@ -4790,10 +4585,10 @@ export default function App() {
                   setLinkGoogleUrlInput(privateDriveAlert.docItem.googleDocUrl || '');
                   setPrivateDriveAlert(null);
                 }}
-                className="h-9 px-3 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-9 px-3 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-[#141413] font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Link2 className="w-3.5 h-3.5 text-[#60A5FA]" />
-                <span>Editar enlace</span>
+                <Link2 className="w-3.5 h-3.5 text-[#C6613F]" />
+                <span>Cambiar enlace</span>
               </button>
             </div>
           </div>
@@ -4802,224 +4597,126 @@ export default function App() {
 
       {/* Toast Notification */}
       {syncBannerMessage && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm border border-white bg-[#0E0E12] px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
-          <p className="text-xs font-medium text-white">{syncBannerMessage}</p>
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-[#141413] bg-[#141413] text-white px-4 py-3 shadow-xl flex items-center justify-between gap-3">
+          <p className="text-xs font-medium">{syncBannerMessage}</p>
           <button
             type="button"
             onClick={() => setSyncBannerMessage(null)}
-            className="text-[#8E8E9E] hover:text-white cursor-pointer"
+            className="text-white/70 hover:text-white cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* ==================== TOP BAR CONTRACT (3 ZONES, 1 ROW, 1PX BORDER) ==================== */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 py-4 border-b border-[#22222A] bg-[#09090B]/95">
-        {/* Zone 1: Brand mark + Wordmark */}
-        <a
-          href="#top"
-          onClick={(e) => {
-            e.preventDefault();
-            setActiveSection('overview');
-          }}
-          className="inline-flex items-center gap-2.5 font-display text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
-        >
-          <BrandLogo size={24} />
-          <span>Proyectos Nebrija App</span>
-        </a>
-
-        {/* Zone 2: Concise single-line text navigation links */}
-        <nav className="hidden xl:flex items-center gap-5 text-xs font-medium text-[#8E8E9E]">
-          {navSections.slice(0, 6).map((sec) => (
+      {/* ==================== SINGLE CLEAN TOP HEADER ==================== */}
+      <header className="sticky top-0 z-30 border-b border-[#E6E4DD] bg-white/95 backdrop-blur-xs">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5">
+          {/* Left: Brand + Current Project Quick Switcher */}
+          <div className="flex items-center gap-3 min-w-0">
             <button
-              key={sec.id}
               type="button"
-              onClick={() => setActiveSection(sec.id)}
-              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 ${
-                activeSection === sec.id
-                  ? 'text-white border-b-2 border-white font-semibold'
-                  : 'hover:text-white'
+              onClick={() => setActiveSection(activeProject ? 'files' : 'projects')}
+              className="inline-flex items-center gap-2.5 font-display text-base sm:text-lg font-bold tracking-tight text-[#141413] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <BrandLogo size={26} />
+              <span>Proyectos Nebrija</span>
+            </button>
+
+            {activeProject && (
+              <>
+                <span className="hidden sm:inline text-[#DEDAD0]">/</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('projects')}
+                  title="Cambiar de proyecto o explorar proyectos de clase"
+                  className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#E6E4DD] bg-[#FAF9F5] hover:border-[#D97757] text-xs font-semibold text-[#141413] truncate max-w-[240px] cursor-pointer transition-colors"
+                >
+                  <Folder className="w-3.5 h-3.5 text-[#C6613F] shrink-0" />
+                  <span className="truncate">{activeProject.name}</span>
+                  <span className="text-[10px] font-normal text-[#87867F] shrink-0">(Cambiar)</span>
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Right: History + Notifications + User Profile & Logout */}
+          <div className="flex items-center gap-2 shrink-0 relative">
+            {activeProject && (
+              <button
+                type="button"
+                onClick={() => setShowActivityDrawer(true)}
+                title="Ver qué ha hecho cada compañero recientemente"
+                className="h-9 px-3 rounded-lg border border-[#E6E4DD] bg-[#FAF9F5] hover:border-[#141413] text-[#5E5D59] hover:text-[#141413] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              >
+                <History className="w-4 h-4 text-[#C6613F]" />
+                <span className="hidden md:inline text-xs font-medium">Historial</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowNotificationsPanel((prev) => !prev)}
+              title="Notificaciones e invitaciones"
+              className={`relative h-9 w-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                showNotificationsPanel
+                  ? 'border-[#141413] bg-[#141413] text-white'
+                  : totalUnreadNotificationsCount > 0
+                    ? 'border-[#D97757] bg-[#FBEAE4] text-[#C6613F]'
+                    : 'border-[#E6E4DD] bg-[#FAF9F5] text-[#5E5D59] hover:border-[#141413] hover:text-[#141413]'
               }`}
             >
-              {sec.num}. {sec.label}
-            </button>
-          ))}
-        </nav>
-
-        {/* Zone 3: Windows App + Activity Log Drawer + Unified Notifications Bell + Primary Action */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 relative">
-          {/* Web: Direct .exe Download | Windows App: Widgets & PC Notifications */}
-          <button
-            type="button"
-            disabled={isCheckingInstallerDownload}
-            onClick={() => void handleDesktopHeaderAction()}
-            title={
-              isTauriDesktopApp()
-                ? 'Configurar widgets de escritorio y notificaciones de Windows'
-                : 'Descargar instalador oficial para Windows (.exe)'
-            }
-            className="h-9 px-2.5 sm:px-3 border border-[#3B82F6]/45 bg-[#3B82F6]/12 hover:border-[#3B82F6] hover:bg-[#3B82F6]/20 text-[#93C5FD] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-60"
-          >
-            {isTauriDesktopApp() ? (
-              <Monitor className="w-4 h-4 text-[#60A5FA]" />
-            ) : (
-              <Download className="w-4 h-4 text-[#60A5FA]" />
-            )}
-            <span className="hidden md:inline text-xs font-semibold">
-              {isTauriDesktopApp() ? 'Widgets PC' : 'Descargar App'}
-            </span>
-          </button>
-
-          {/* Compact Activity Log Slide-Over Button (accessible from any tab) */}
-          {activeProject && (
-            <button
-              type="button"
-              onClick={() => setShowActivityDrawer(true)}
-              title="Historial de actividad del proyecto"
-              className="h-9 px-2.5 sm:px-3 border border-[#2A2A35] bg-[#121218] hover:border-white text-[#C4C4D0] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-            >
-              <History className="w-4 h-4 text-[#60A5FA]" />
-              <span className="hidden md:inline text-xs font-medium">Actividad</span>
-              {projectActivities.length > 0 && (
-                <span className="font-mono text-[10px] text-[#8E8E9E] tabular-nums">
-                  ({projectActivities.length})
+              <Bell className="w-4 h-4" />
+              {totalUnreadNotificationsCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D97757] text-white font-mono text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {totalUnreadNotificationsCount > 99 ? '99+' : totalUnreadNotificationsCount}
                 </span>
               )}
             </button>
-          )}
 
-          {/* Unified Notifications Bell Icon Button */}
-          <button
-            type="button"
-            onClick={() => setShowNotificationsPanel((prev) => !prev)}
-            title="Centro de notificaciones e invitaciones"
-            className={`relative h-9 w-9 border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-              showNotificationsPanel
-                ? 'border-white bg-white text-[#09090B]'
-                : totalUnreadNotificationsCount > 0
-                  ? 'border-[#3B82F6] bg-[#3B82F6]/15 text-[#60A5FA] hover:border-white'
-                  : 'border-[#2A2A35] bg-[#121218] text-[#C4C4D0] hover:border-white hover:text-white'
-            }`}
-          >
-            <Bell className="w-4 h-4" />
-            {totalUnreadNotificationsCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-[#3B82F6] text-white font-mono text-[10px] font-bold flex items-center justify-center border border-[#09090B] tabular-nums">
-                {totalUnreadNotificationsCount > 99 ? '99+' : totalUnreadNotificationsCount}
+            <NotificationsBellPanel
+              isOpen={showNotificationsPanel}
+              onClose={() => setShowNotificationsPanel(false)}
+              invitations={myIncomingInvitations}
+              activityNotifications={allActivityNotifications}
+              onRespondInvitation={handleRespondInvitation}
+              onClickActivityNotification={handleClickActivityNotification}
+              onMarkAllRead={handleMarkAllNotificationsRead}
+            />
+
+            <div className="flex items-center gap-1.5 pl-1 border-l border-[#E6E4DD]">
+              <span className="px-2.5 py-1.5 rounded-lg bg-[#FAF9F5] border border-[#E6E4DD] font-mono text-xs text-[#141413] whitespace-nowrap">
+                @{currentUser.username}
               </span>
-            )}
-          </button>
-
-          {/* Unified Notifications Dropdown Panel (Todas | Invitaciones | Actividad) */}
-          <NotificationsBellPanel
-            isOpen={showNotificationsPanel}
-            onClose={() => setShowNotificationsPanel(false)}
-            invitations={myIncomingInvitations}
-            activityNotifications={allActivityNotifications}
-            onRespondInvitation={handleRespondInvitation}
-            onClickActivityNotification={handleClickActivityNotification}
-            onMarkAllRead={handleMarkAllNotificationsRead}
-          />
-
-          <button
-            type="button"
-            onClick={() => setActiveSection('explore')}
-            className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeSection === 'explore'
-                ? 'border-[#3B82F6] bg-[#3B82F6]/20 text-white'
-                : 'border-[#2E2E3A] bg-[#14141A] hover:border-white text-white'
-            }`}
-          >
-            <Compass className="w-3.5 h-3.5 text-[#60A5FA]" />
-            <span>Explorar</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveSection('projects')}
-            className={`px-3.5 sm:px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeSection === 'projects'
-                ? 'bg-[#3B82F6] text-white'
-                : 'bg-white hover:bg-zinc-200 text-[#09090B]'
-            }`}
-          >
-            Mis Proyectos ({myProjects.length}/{MAX_ACTIVE_PROJECTS})
-          </button>
+              <button
+                type="button"
+                onClick={handleLogoutStudent}
+                title="Cerrar sesión"
+                className="h-9 px-2.5 rounded-lg border border-[#E6E4DD] bg-[#FAF9F5] hover:border-red-300 text-[#5E5D59] hover:text-[#B91C1C] inline-flex items-center gap-1 text-xs font-medium cursor-pointer shrink-0 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Salir</span>
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
-      {/* ==================== SECTION TABS BAR (NUMBERED TABS WITH SPACIOUS BREATHING ROOM) ==================== */}
-      <div className="border-b border-[#22222A] bg-[#0E0E12]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between gap-3">
-          <div className="flex items-center divide-x divide-[#22222A] border-x border-[#22222A] overflow-x-auto no-scrollbar min-w-0">
-            {navSections.map((sec) => {
-              const isActive = activeSection === sec.id;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => setActiveSection(sec.id)}
-                  className={`px-3.5 sm:px-4 py-3.5 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    isActive
-                      ? 'bg-white text-[#09090B] font-semibold'
-                      : 'bg-[#0E0E12] text-[#9E9EAE] hover:bg-[#15151C] hover:text-white'
-                  }`}
-                >
-                  <span
-                    className={`font-mono text-[11px] tabular-nums ${
-                      isActive ? 'text-[#09090B]/70' : 'text-[#60A5FA]'
-                    }`}
-                  >
-                    {sec.num}
-                  </span>
-                  <span>{sec.label}</span>
-                  {sec.count !== undefined && (
-                    <span
-                      className={`font-mono text-[11px] tabular-nums ${
-                        isActive ? 'text-[#09090B]/70' : 'text-[#6E6E7E]'
-                      }`}
-                    >
-                      ({sec.count})
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Non-clipping User & Logout Badge on the right */}
-          <div className="flex items-center gap-2 shrink-0 pl-2">
-            <span className="px-2.5 sm:px-3 py-1.5 border border-[#2A2A35] bg-[#121218] font-mono text-[11px] sm:text-xs text-white whitespace-nowrap">
-              @{currentUser.username}
-            </span>
-            <button
-              type="button"
-              onClick={handleLogoutStudent}
-              title="Cerrar sesión"
-              className="p-1.5 border border-[#2A2A35] bg-[#121218] text-[#8E8E9E] hover:text-rose-400 cursor-pointer shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ==================== MAIN SPACIOUS CONTAINER ==================== */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8">
-        {/* Persistent Google Sign-In Reminder Strip when Google is not yet connected */}
+      {/* ==================== MAIN WORKSPACE CONTAINER ==================== */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
+        {/* Optional Google Drive Connection Banner if not connected yet */}
         {!googleUserEmail && (
-          <div className="mb-6 border border-[#3B82F6]/40 bg-[#0E0E12] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-2xl border border-[#D97757]/40 bg-[#FBEAE4]/60 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start sm:items-center gap-3">
-              <div className="w-8 h-8 border border-[#3B82F6]/50 bg-[#3B82F6]/10 flex items-center justify-center text-[#60A5FA] shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-white border border-[#D97757]/30 flex items-center justify-center text-[#C6613F] shrink-0">
                 <HardDrive className="w-4 h-4" />
               </div>
               <div>
-                <p className="font-mono text-[11px] text-[#60A5FA] uppercase font-bold">
-                  CONEXIÓN GOOGLE RECOMENDADA (SINCRONIZACIÓN EN LA NUBE)
+                <p className="text-xs font-bold text-[#141413]">
+                  Conecta tu cuenta de Google para sincronizar con Google Drive
                 </p>
-                <p className="text-xs text-[#C4C4D0]">
-                  Inicia sesión con Google para sincronizar tus proyectos, invitaciones y archivos
-                  en tiempo real con tus compañeros y Google Drive.
+                <p className="text-xs text-[#5E5D59]">
+                  Así podrás abrir archivos Word, Excel y PowerPoint directamente en Google Docs, Sheets y Slides.
                 </p>
               </div>
             </div>
@@ -5027,526 +4724,300 @@ export default function App() {
               type="button"
               onClick={handleGoogleConnect}
               disabled={isGoogleLoggingIn}
-              className="h-9 px-4 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+              className="h-9 px-4 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
             >
-              {isGoogleLoggingIn ? 'Conectando...' : 'Iniciar Sesión con Google'}
+              {isGoogleLoggingIn ? 'Conectando...' : 'Conectar Google'}
             </button>
           </div>
         )}
 
-        {!activeProject && activeSection !== 'projects' && activeSection !== 'explore' ? (
-          <div className="border border-[#22222A] bg-[#0E0E12] p-10 sm:p-12 text-center space-y-5">
-            <Folder className="w-10 h-10 text-[#60A5FA] mx-auto" />
-            <div>
-              <h2 className="font-display text-xl font-bold text-white mb-2">
-                Todavía no formas parte de ningún proyecto
+        {/* If user has no active project yet and isn't on the projects view, show a warm welcome empty state */}
+        {!activeProject && effectiveTab !== 'projects' ? (
+          <div className="rounded-2xl border border-[#E6E4DD] bg-white p-8 sm:p-12 text-center space-y-5 shadow-2xs">
+            <div className="w-14 h-14 rounded-2xl bg-[#FBEAE4] border border-[#D97757]/30 flex items-center justify-center text-[#C6613F] mx-auto">
+              <Folder className="w-7 h-7" />
+            </div>
+            <div className="space-y-2 max-w-md mx-auto">
+              <h2 className="font-display text-2xl font-bold text-[#141413]">
+                Empieza creando un proyecto o uniéndote a tu grupo
               </h2>
-              <p className="text-sm text-[#8E8E9E] max-w-md mx-auto">
-                Crea tu primer proyecto de informática (máximo {MAX_ACTIVE_PROJECTS} proyectos
-                gratis) o explora proyectos creados por tus compañeros para unirte.
+              <p className="text-sm text-[#5E5D59] leading-relaxed">
+                Todavía no estás dentro de ningún proyecto. Puedes crear uno nuevo para tu equipo o buscar el que haya creado un compañero.
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={openCreateProjectModal}
-                className="px-5 py-2.5 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider cursor-pointer"
+                className="h-11 px-5 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs inline-flex items-center gap-2 cursor-pointer shadow-xs"
               >
-                + Crear Primer Proyecto
+                <Plus className="w-4 h-4" />
+                <span>Crear un proyecto nuevo</span>
               </button>
               <button
                 type="button"
-                onClick={() => setActiveSection('explore')}
-                className="px-5 py-2.5 border border-[#3B82F6] bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 text-[#60A5FA] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+                onClick={() => setActiveSection('projects')}
+                className="h-11 px-5 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-[#141413] font-semibold text-xs inline-flex items-center gap-2 cursor-pointer"
               >
-                <Compass className="w-4 h-4" />
-                <span>Explorar Proyectos ({workspace?.projects.length || 0})</span>
+                <Compass className="w-4 h-4 text-[#C6613F]" />
+                <span>Buscar proyectos de compañeros ({workspace?.projects.length || 0})</span>
               </button>
             </div>
           </div>
         ) : (
           <>
-            {/* =====================================================================================
-                PESTAÑA 01 · RESUMEN (VISTA GENERAL BENTO ESPACIOSA Y LIMPIA)
-               ===================================================================================== */}
-            {activeSection === 'overview' && activeProject && (
-              <div className="space-y-8">
-                {/* Row 1: Hero Project Card (7 cols) + 2x2 Key Metrics Bento Grid (5 cols) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-px bg-[#22222A] border border-[#22222A]">
-                  {/* Left 7 Cols: Project Identity */}
-                  <div className="lg:col-span-7 bg-[#0E0E12] p-6 sm:p-8 flex flex-col justify-between">
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                        <span className="font-mono text-xs uppercase text-[#60A5FA]">
-                          01 · PROYECTO ACTIVO · {activeProject.subject}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={handleEnterTeacherMode}
-                            title="Presentación de solo lectura para evaluación del profesor"
-                            className="px-3 py-1.5 border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Vista Profesor</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleCopyTeacherLink}
-                            title="Copiar enlace directo ?modo=profesor (solo lectura sin iniciar sesión)"
-                            className="px-3 py-1.5 border border-[#2A2A35] bg-[#14141A] hover:border-white text-xs text-[#D4D4DC] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                          >
-                            {copiedTeacherLink ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                <span>Copiado</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5 text-[#60A5FA]" />
-                                <span>Enlace Profesor</span>
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={openEditProjectModal}
-                            className="px-3 py-1.5 border border-[#3B82F6]/50 bg-[#3B82F6]/10 hover:bg-[#3B82F6]/20 text-xs text-[#60A5FA] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                          >
-                            <UserPlus className="w-3.5 h-3.5" />
-                            <span>Invitar Compañeros</span>
-                          </button>
-                          {isProjectOwner(activeProject) && (
-                            <button
-                              type="button"
-                              onClick={openEditProjectModal}
-                              className="px-3 py-1.5 border border-[#2A2A35] bg-[#14141A] hover:border-white text-xs text-[#D4D4DC] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                            >
-                              <KeyRound className="w-3.5 h-3.5 text-[#60A5FA]" />
-                              <span>Configurar</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight mb-4">
-                        {activeProject.name}
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#9E9EAE] leading-relaxed mb-6">
+            {/* ==================== ACTIVE PROJECT HEADER + SINGLE CLEAR 4-TAB NAVIGATION ==================== */}
+            {activeProject && effectiveTab !== 'projects' && (
+              <div className="rounded-2xl border border-[#E6E4DD] bg-white shadow-2xs overflow-hidden">
+                {/* Project Identity & Team Members Bar */}
+                <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E6E4DD]">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="px-2.5 py-0.5 rounded-md bg-[#FBEAE4] text-[#C6613F] font-semibold">
+                        {activeProject.subject}
+                      </span>
+                      <span className="text-[#87867F] inline-flex items-center gap-1 font-mono text-[11px]">
+                        <Calendar className="w-3.5 h-3.5" />
+                        Entrega: {new Date(activeProject.dueDate).toLocaleDateString('es-ES')} ({daysRemaining} días)
+                      </span>
+                    </div>
+                    <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">
+                      {activeProject.name}
+                    </h1>
+                    {activeProject.description && (
+                      <p className="text-xs sm:text-sm text-[#5E5D59] leading-relaxed max-w-2xl">
                         {activeProject.description}
                       </p>
-                    </div>
-
-                    <div className="pt-5 border-t border-[#22222A] space-y-4">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] uppercase text-[#8E8E9E]">
-                            EQUIPO DEL PROYECTO ({activeProject.authorizedUsernames.length})
-                          </span>
-                          {isProjectOwner(activeProject) &&
-                            activeProject.authorizedUsernames.length > 1 && (
-                              <span className="font-mono text-[10px] text-[#7E7E8E]">
-                                Como creador puedes expulsar miembros con ×
-                              </span>
-                            )}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {activeProject.authorizedUsernames.map((uname) => {
-                            const isCreatorChip =
-                              uname.toLowerCase().trim() ===
-                              activeProject.ownerUsername.toLowerCase().trim();
-                            return (
-                              <span
-                                key={uname}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#2A2A35] bg-[#14141A] font-mono text-xs text-white"
-                              >
-                                <span>@{uname}</span>
-                                {isCreatorChip && (
-                                  <span className="text-[9px] uppercase text-[#60A5FA]">
-                                    creador
-                                  </span>
-                                )}
-                                {isProjectOwner(activeProject) && !isCreatorChip && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveProjectMember(activeProject, uname)}
-                                    title={`Expulsar a @${uname} del proyecto`}
-                                    aria-label={`Expulsar a @${uname} del proyecto`}
-                                    className="ml-0.5 p-0.5 text-[#8E8E9E] hover:text-rose-400 transition-colors cursor-pointer"
-                                  >
-                                    <UserMinus className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setActiveSection('files')}
-                          className="px-4 py-2.5 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs inline-flex items-center gap-2 cursor-pointer"
-                        >
-                          <Folder className="w-3.5 h-3.5" />
-                          <span>Abrir Archivos y Carpetas</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+                    )}
                   </div>
 
-                  {/* Right 5 Cols: 2x2 Key Metrics Bento Grid */}
-                  <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#22222A]">
-                    {/* Cell 1: Fecha de Entrega */}
-                    <div className="p-6 bg-[#111116] flex flex-col justify-between">
-                      <div className="flex items-center justify-between text-xs font-mono text-[#8E8E9E] mb-3">
-                        <span>FECHA DE ENTREGA</span>
-                        <Calendar className="w-4 h-4 text-amber-400" />
-                      </div>
-                      <div>
-                        <p className="font-display text-2xl font-bold text-white tabular-nums mb-1">
-                          {new Date(activeProject.dueDate).toLocaleDateString('es-ES', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </p>
-                        <p
-                          className={`font-mono text-xs font-semibold tabular-nums ${
-                            daysRemaining <= 5 ? 'text-rose-400' : 'text-amber-300'
-                          }`}
+                  {/* Team Members & Single Action Buttons (Invite / Edit Project) */}
+                  <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs text-[#87867F] mr-1">Equipo:</span>
+                      {activeProject.authorizedUsernames.map((uname) => (
+                        <span
+                          key={uname}
+                          className="px-2.5 py-1 rounded-md border border-[#E6E4DD] bg-[#FAF9F5] font-mono text-xs text-[#141413]"
                         >
-                          Quedan {daysRemaining} días
-                        </p>
-                      </div>
+                          @{uname}
+                        </span>
+                      ))}
                     </div>
 
-                    {/* Cell 2: Tareas */}
-                    <button
-                      type="button"
-                      onClick={() => setActiveSection('tasks')}
-                      className="p-6 bg-[#111116] hover:bg-[#16161E] transition-colors text-left flex flex-col justify-between cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between text-xs font-mono text-[#8E8E9E] mb-3">
-                        <span>ESTADO DE TAREAS</span>
-                        <span className="text-[#60A5FA] tabular-nums">{taskMetrics.pct}%</span>
-                      </div>
-                      <div>
-                        <p className="font-display text-2xl font-bold text-white tabular-nums mb-2">
-                          {taskMetrics.completed} / {taskMetrics.total}
-                        </p>
-                        <div className="h-1.5 w-full bg-[#22222A] overflow-hidden">
-                          <div
-                            className="h-full bg-[#3B82F6] transition-all"
-                            style={{ width: `${taskMetrics.pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    </button>
-
-                    {/* Cell 3: Archivos y Carpetas */}
-                    <button
-                      type="button"
-                      onClick={() => setActiveSection('files')}
-                      className="p-6 bg-[#111116] hover:bg-[#16161E] transition-colors text-left flex flex-col justify-between cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between text-xs font-mono text-[#8E8E9E] mb-3">
-                        <span>REPOSITORIO</span>
-                        <Folder className="w-4 h-4 text-[#60A5FA]" />
-                      </div>
-                      <div>
-                        <p className="font-display text-2xl font-bold text-white tabular-nums mb-1">
-                          {projectDocuments.length} archivos
-                        </p>
-                        <p className="font-mono text-xs text-[#8E8E9E] tabular-nums">
-                          en {projectFolders.length} carpeta(s)
-                        </p>
-                      </div>
-                    </button>
-
-                    {/* Cell 4: Cuota Gratuita */}
-                    <button
-                      type="button"
-                      onClick={() => setActiveSection('projects')}
-                      className="p-6 bg-[#111116] hover:bg-[#16161E] transition-colors text-left flex flex-col justify-between cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between text-xs font-mono text-[#8E8E9E] mb-3">
-                        <span>CUOTA GRATIS</span>
-                        <span className="text-emerald-400 tabular-nums">{projectStoragePct}%</span>
-                      </div>
-                      <div>
-                        <p className="font-display text-xl font-bold text-white tabular-nums mb-2">
-                          {formatBytes(projectStorageBytes)} / 50 MB
-                        </p>
-                        <div className="h-1.5 w-full bg-[#22222A] overflow-hidden">
-                          <div
-                            className={`h-full transition-all ${
-                              projectStoragePct > 85 ? 'bg-rose-500' : 'bg-emerald-400'
-                            }`}
-                            style={{ width: `${projectStoragePct}%` }}
-                          />
-                        </div>
-                      </div>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={openEditProjectModal}
+                        className="h-9 px-3.5 rounded-xl bg-[#FBEAE4] hover:bg-[#F5D6CA] border border-[#D97757]/30 text-xs font-semibold text-[#C6613F] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>Invitar compañeros</span>
+                      </button>
+                      {isProjectOwner(activeProject) && (
+                        <button
+                          type="button"
+                          onClick={openEditProjectModal}
+                          className="h-9 px-3.5 rounded-xl border border-[#DEDAD0] bg-white hover:border-[#141413] text-xs font-medium text-[#5E5D59] hover:text-[#141413] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          <span>Ajustes del proyecto</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* GitHub Public Repository Widget (Read-Only, Zero OAuth) */}
-                <GitHubRepoWidget
-                  githubUrl={activeProject.githubUrl}
-                  onSaveUrl={handleUpdateProjectGithubUrl}
-                />
-
-                {/* Row 2: 3 Spacious Bento Cards (Quick Launchers to Sections) */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#22222A] border border-[#22222A]">
-                  {/* Bento Card 1: Recent Files */}
-                  <div className="bg-[#0E0E12] p-6 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#22222A]">
-                        <span className="font-mono text-xs uppercase text-[#8E8E9E]">
-                          02 · ÚLTIMOS ARCHIVOS SUBIDOS
-                        </span>
-                        <FileSpreadsheet className="w-4 h-4 text-[#60A5FA]" />
-                      </div>
-
-                      {projectDocuments.length === 0 ? (
-                        <p className="text-xs text-[#7E7E8E] py-4">
-                          Todavía no hay archivos subidos en este proyecto.
-                        </p>
-                      ) : (
-                        <div className="space-y-3 mb-6">
-                          {projectDocuments.slice(0, 3).map((doc) => {
-                            const ext = (
-                              doc.extension ||
-                              getFileExtension(doc.title) ||
-                              'bin'
-                            ).toUpperCase();
-                            return (
-                              <div
-                                key={doc.id}
-                                className="flex items-center justify-between gap-2 text-xs"
-                              >
-                                <span className="text-white font-medium truncate">{doc.title}</span>
-                                <span className="font-mono text-[11px] text-[#60A5FA] shrink-0">
-                                  .{ext}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
+                {/* Single Clean 4-Tab Bar (Zero Duplication, Easy to Understand) */}
+                <div className="bg-[#FAF9F5] px-4 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+                  <div className="flex items-center gap-1 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => setActiveSection('files')}
-                      className="w-full h-10 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+                      className={`px-4 py-3.5 text-xs sm:text-sm font-semibold border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
+                        effectiveTab === 'files'
+                          ? 'border-[#D97757] text-[#141413] bg-white'
+                          : 'border-transparent text-[#5E5D59] hover:text-[#141413]'
+                      }`}
                     >
-                      <span>Ir al Explorador de Archivos</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <Folder className="w-4 h-4 text-[#C6613F]" />
+                      <span>1. Archivos y Carpetas</span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#EFECE6] font-mono text-[11px] text-[#5E5D59]">
+                        {projectDocuments.length}
+                      </span>
                     </button>
-                  </div>
 
-                  {/* Bento Card 2: Priority Notice */}
-                  <div className="bg-[#0E0E12] p-6 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#22222A]">
-                        <span className="font-mono text-xs uppercase text-[#8E8E9E]">
-                          04 · ÚLTIMO AVISO DEL GRUPO
-                        </span>
-                        <Bell className="w-4 h-4 text-amber-400" />
-                      </div>
-
-                      {projectNotices.filter((n) => !n.archived).length === 0 ? (
-                        <p className="text-xs text-[#7E7E8E] py-4">
-                          No hay avisos activos publicados en el tablón.
-                        </p>
-                      ) : (
-                        <div className="mb-6">
-                          {projectNotices
-                            .filter((n) => !n.archived)
-                            .slice(0, 1)
-                            .map((n) => (
-                              <div key={n.id} className="space-y-1.5">
-                                <span className="font-mono text-[11px] text-amber-400 uppercase font-semibold">
-                                  {n.priority === 'urgent' ? 'URGENTE' : 'AVISO'} · @{n.authorUsername}
-                                </span>
-                                <h3 className="font-display font-bold text-base text-white">
-                                  {n.title}
-                                </h3>
-                                <p className="text-xs text-[#9E9EAE] leading-relaxed line-clamp-3">
-                                  {n.message}
-                                </p>
-                              </div>
-                            ))}
-                        </div>
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('tasks')}
+                      className={`px-4 py-3.5 text-xs sm:text-sm font-semibold border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
+                        effectiveTab === 'tasks'
+                          ? 'border-[#D97757] text-[#141413] bg-white'
+                          : 'border-transparent text-[#5E5D59] hover:text-[#141413]'
+                      }`}
+                    >
+                      <CheckSquare className="w-4 h-4 text-[#2E6F40]" />
+                      <span>2. Tareas del Equipo</span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#EFECE6] font-mono text-[11px] text-[#5E5D59]">
+                        {taskMetrics.completed}/{taskMetrics.total}
+                      </span>
+                    </button>
 
                     <button
                       type="button"
                       onClick={() => setActiveSection('notices')}
-                      className="w-full h-10 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+                      className={`px-4 py-3.5 text-xs sm:text-sm font-semibold border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
+                        effectiveTab === 'notices'
+                          ? 'border-[#D97757] text-[#141413] bg-white'
+                          : 'border-transparent text-[#5E5D59] hover:text-[#141413]'
+                      }`}
                     >
-                      <span>Abrir Tablón de Avisos</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <Bell className="w-4 h-4 text-amber-700" />
+                      <span>3. Tablón de Avisos</span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#EFECE6] font-mono text-[11px] text-[#5E5D59]">
+                        {projectNotices.filter((n) => !n.archived).length}
+                      </span>
                     </button>
                   </div>
 
-                  {/* Bento Card 3: AI & Google Drive Status */}
-                  <div className="bg-[#0E0E12] p-6 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#22222A]">
-                        <span className="font-mono text-xs uppercase text-[#8E8E9E]">
-                          05 · ASISTENTE IA & GOOGLE DRIVE
-                        </span>
-                        <Sparkles className="w-4 h-4 text-white" />
-                      </div>
-
-                      <p className="text-xs text-[#9E9EAE] leading-relaxed mb-4">
-                        Consulta cualquier duda sobre las carpetas, archivos y tareas del proyecto a
-                        la IA técnica o habla con el grupo en el chat.
-                      </p>
-
-                      <div className="p-3 border border-[#22222A] bg-[#111116] mb-6 text-xs flex items-center justify-between">
-                        <span className="text-[#8E8E9E]">Estado Google Drive:</span>
-                        <span
-                          className={`font-mono font-semibold ${
-                            googleUserEmail ? 'text-emerald-400' : 'text-amber-300'
-                          }`}
-                        >
-                          {googleUserEmail ? 'Conectado' : 'Sin conectar'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveSection('assistant')}
-                      className="w-full h-10 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>Abrir IA y Chat del Proyecto</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('projects')}
+                    className="py-2 px-3 rounded-lg border border-[#DEDAD0] bg-white hover:border-[#141413] text-xs font-semibold text-[#141413] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer my-1.5"
+                  >
+                    <Layers className="w-3.5 h-3.5 text-[#C6613F]" />
+                    <span>Mis Proyectos ({myProjects.length})</span>
+                  </button>
                 </div>
               </div>
             )}
 
             {/* =====================================================================================
-                PESTAÑA 02 · ARCHIVOS Y CARPETAS (EXPLORADOR BENTO AMPLIO + PAQUETE OFFICE + .ZIP)
+                1. ARCHIVOS Y CARPETAS (EL ESPACIO PRINCIPAL DEL PROYECTO)
                ===================================================================================== */}
-            {activeSection === 'files' && activeProject && (
-              <div className="space-y-8">
-                {/* Top Header & Action Bar — 2-row architectural Bento layout so title never squeezes */}
-                <div className="border border-[#22222A] bg-[#0E0E12] p-5 sm:p-6 space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="min-w-0 max-w-3xl">
-                      <span className="font-mono text-[11px] text-[#60A5FA] uppercase tracking-wider block mb-1.5">
-                        02 · EXPLORADOR DE PROYECTO
-                      </span>
-                      <h2 className="font-display text-xl sm:text-2xl font-bold text-white leading-tight break-words">
-                        Archivos y Carpetas de «{activeProject.name}»
-                      </h2>
-                      <p className="text-xs sm:text-sm text-[#8E8E9E] mt-2 leading-relaxed">
-                        Los archivos del paquete Office (<code className="text-white">.DOCX</code>,{' '}
-                        <code className="text-white">.XLSX</code>,{' '}
-                        <code className="text-white">.PPTX</code>,{' '}
-                        <code className="text-white">.ODS</code>,{' '}
-                        <code className="text-white">.CSV</code>) se abren directo en Google Docs /
-                        Sheets / Slides. También puedes enlazar documentos creados en Google o extraer
-                        cualquier carpeta en <code className="text-white">.ZIP</code>.
-                      </p>
-                    </div>
-
-                    <div className="border border-[#22222A] bg-[#121218] px-3.5 py-2 shrink-0 self-start">
-                      <span className="font-mono text-[10px] text-[#7E7E8E] uppercase block">
-                        CUOTA DEL PROYECTO
-                      </span>
-                      <span className="font-mono text-xs font-semibold text-white">
-                        {formatBytes(projectStorageBytes)}{' '}
-                        <span className="text-[#7E7E8E]">/ 50 MB</span>
-                      </span>
-                    </div>
+            {effectiveTab === 'files' && activeProject && (
+              <div className="space-y-6">
+                {/* Beginner-Friendly 3-Step Visual Helper Card */}
+                <div className="rounded-2xl border border-[#E6E4DD] bg-[#F3F1EC] p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <h3 className="font-display text-base font-semibold text-[#141413]">
+                      ¿Cómo añadir y editar archivos con tu grupo?
+                    </h3>
+                    <span className="font-mono text-xs text-[#5E5D59] bg-white px-3 py-1 rounded-lg border border-[#E6E4DD]">
+                      Espacio usado: <strong className="text-[#141413]">{formatBytes(projectStorageBytes)}</strong> / 50 MB
+                    </span>
                   </div>
-
-                  {/* Dedicated Rectangular Action Toolbar */}
-                  <div className="pt-4 border-t border-[#1D1D25] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={openCreateGoogleFileModal}
-                        className="h-10 px-4 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
-                      >
-                        <FilePlus2 className="w-4 h-4 shrink-0" />
-                        <span>Crear Archivo (Google)</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleTriggerUpload('files')}
-                        disabled={isSyncingDrive}
-                        className="h-10 px-4 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
-                      >
-                        <Upload className="w-4 h-4 text-[#60A5FA] shrink-0" />
-                        <span>Subir Archivos</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleTriggerUpload('folder')}
-                        disabled={isSyncingDrive}
-                        className="h-10 px-4 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
-                      >
-                        <FolderUp className="w-4 h-4 text-[#60A5FA] shrink-0" />
-                        <span>Subir Carpeta</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setShowFolderModal(true)}
-                        className="h-10 px-4 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-[#D4D4DC] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
-                      >
-                        <FolderPlus className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>Nueva Carpeta</span>
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={isExtractingZip}
-                      onClick={() => {
-                        const currentLabel =
-                          folderBreadcrumbs[folderBreadcrumbs.length - 1]?.name ||
-                          activeProject.name;
-                        handleExtractFolderAsZip(currentFolderId, currentLabel);
-                      }}
-                      className="h-10 px-4 border border-[#3B82F6] bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 text-[#60A5FA] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors self-start xl:self-auto"
-                    >
-                      <Download className="w-4 h-4 shrink-0" />
-                      <span>
-                        {isExtractingZip ? 'Comprimiendo...' : 'Extraer Carpeta Actual (.ZIP)'}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#5E5D59]">
+                    <div className="rounded-xl bg-white border border-[#E6E4DD] p-3.5 flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-lg bg-[#FBEAE4] text-[#C6613F] font-bold flex items-center justify-center shrink-0">
+                        1
                       </span>
-                    </button>
+                      <div>
+                        <p className="font-semibold text-[#141413] mb-0.5">Añade tu documento</p>
+                        <p className="leading-relaxed">
+                          Usa <strong>«Enlazar documento de Google»</strong> para pegar un enlace de Docs/Sheets/Slides o <strong>«Subir archivo»</strong> desde tu ordenador.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-white border border-[#E6E4DD] p-3.5 flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-lg bg-[#FBEAE4] text-[#C6613F] font-bold flex items-center justify-center shrink-0">
+                        2
+                      </span>
+                      <div>
+                        <p className="font-semibold text-[#141413] mb-0.5">Comparte el enlace con el grupo</p>
+                        <p className="leading-relaxed">
+                          Si un compañero no puede entrar al documento porque está privado en Google, pulsa <strong>«Cambiar enlace»</strong> en la tarjeta del archivo.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-white border border-[#E6E4DD] p-3.5 flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-lg bg-[#FBEAE4] text-[#C6613F] font-bold flex items-center justify-center shrink-0">
+                        3
+                      </span>
+                      <div>
+                        <p className="font-semibold text-[#141413] mb-0.5">Descarga todo cuando terminéis</p>
+                        <p className="leading-relaxed">
+                          Pulsa <strong>«Descargar carpeta en .ZIP»</strong> para bajar todos los archivos y carpetas listos para entregar.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
+                {/* Clear Action Toolbar */}
+                <div className="rounded-2xl border border-[#E6E4DD] bg-white p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={openCreateGoogleFileModal}
+                      className="h-10 px-4 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
+                    >
+                      <FilePlus2 className="w-4 h-4 shrink-0" />
+                      <span>+ Enlazar documento de Google</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleTriggerUpload('files')}
+                      disabled={isSyncingDrive}
+                      className="h-10 px-4 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] hover:bg-[#F3F1EC] hover:border-[#141413] text-[#141413] font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Upload className="w-4 h-4 text-[#C6613F] shrink-0" />
+                      <span>Subir archivo</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleTriggerUpload('folder')}
+                      disabled={isSyncingDrive}
+                      className="h-10 px-4 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] hover:bg-[#F3F1EC] hover:border-[#141413] text-[#141413] font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <FolderUp className="w-4 h-4 text-[#C6613F] shrink-0" />
+                      <span>Subir carpeta</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowFolderModal(true)}
+                      className="h-10 px-4 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] hover:bg-[#F3F1EC] hover:border-[#141413] text-[#141413] font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <FolderPlus className="w-4 h-4 text-[#2E6F40] shrink-0" />
+                      <span>Nueva carpeta</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isExtractingZip}
+                    onClick={() => {
+                      const currentLabel =
+                        folderBreadcrumbs[folderBreadcrumbs.length - 1]?.name ||
+                        activeProject.name;
+                      handleExtractFolderAsZip(currentFolderId, currentLabel);
+                    }}
+                    className="h-10 px-4 rounded-xl border border-[#DEDAD0] bg-white hover:bg-[#FAF9F5] hover:border-[#141413] text-[#141413] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-colors self-start lg:self-auto"
+                  >
+                    <Download className="w-4 h-4 text-[#C6613F] shrink-0" />
+                    <span>
+                      {isExtractingZip ? 'Preparando .ZIP...' : 'Descargar carpeta en .ZIP'}
+                    </span>
+                  </button>
+                </div>
+
                 {/* Breadcrumb Navigation Bar */}
-                <div className="border border-[#22222A] bg-[#111116] px-5 py-3 flex items-center justify-between gap-4">
+                <div className="rounded-xl border border-[#E6E4DD] bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono text-xs text-[#7E7E8E] mr-2">RUTA:</span>
+                    <span className="text-xs font-medium text-[#87867F] mr-1">Estás en:</span>
                     {folderBreadcrumbs.map((crumb, idx) => (
                       <React.Fragment key={crumb.id}>
-                        {idx > 0 && <ChevronRight className="w-4 h-4 text-[#555566]" />}
+                        {idx > 0 && <ChevronRight className="w-4 h-4 text-[#87867F]" />}
                         <button
                           type="button"
                           onClick={() => setCurrentFolderId(crumb.id)}
-                          className={`px-3 py-1 text-xs font-mono transition-colors cursor-pointer ${
+                          className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                             currentFolderId === crumb.id
-                              ? 'bg-white text-[#09090B] font-bold'
-                              : 'bg-[#09090B] border border-[#2A2A35] text-[#C4C4D0] hover:border-white'
+                              ? 'bg-[#FBEAE4] text-[#C6613F] font-semibold border border-[#D97757]/30'
+                              : 'bg-[#FAF9F5] border border-[#E6E4DD] text-[#5E5D59] hover:text-[#141413]'
                           }`}
                         >
                           {crumb.name}
@@ -5555,18 +5026,18 @@ export default function App() {
                     ))}
                   </div>
 
-                  <span className="font-mono text-xs text-[#8E8E9E] tabular-nums">
+                  <span className="text-xs text-[#87867F]">
                     {visibleSubfolders.length} carpeta(s) · {visibleDocuments.length} archivo(s)
                   </span>
                 </div>
 
-                {/* Subfolders Bento Grid (ArtCraft-style cards) */}
+                {/* Subfolders Grid */}
                 {visibleSubfolders.length > 0 && (
                   <div className="space-y-3">
-                    <h3 className="font-mono text-xs uppercase tracking-wider text-[#8E8E9E]">
-                      CARPETAS EN ESTE DIRECTORIO ({visibleSubfolders.length})
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#87867F]">
+                      Carpetas ({visibleSubfolders.length})
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[#22222A] border border-[#22222A]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {visibleSubfolders.map((folder) => {
                         const filesInside = projectDocuments.filter(
                           (d) => d.folderId === folder.id
@@ -5577,54 +5048,50 @@ export default function App() {
                         return (
                           <div
                             key={folder.id}
-                            className="bg-[#0E0E12] p-5 flex flex-col justify-between gap-5"
+                            className="rounded-2xl border border-[#E6E4DD] bg-white p-5 shadow-xs flex flex-col justify-between gap-4 hover:border-[#DEDAD0] transition-colors"
                           >
-                            <div>
-                              <div className="flex items-center justify-between text-[11px] font-mono text-[#7E7E8E] pb-3 mb-4 border-b border-[#22222A]">
-                                <span>DIRECTORIO</span>
-                                <span>@{folder.createdBy}</span>
+                            <div className="flex items-start gap-3.5">
+                              <div className="w-11 h-11 rounded-xl border border-[#D97757]/30 bg-[#FBEAE4] flex items-center justify-center text-[#C6613F] shrink-0">
+                                <Folder className="w-5 h-5" />
                               </div>
-
-                              <div className="flex items-start gap-3.5">
-                                <div className="w-11 h-11 border border-[#2E2E3A] bg-[#14141C] flex items-center justify-center text-[#60A5FA] shrink-0">
-                                  <Folder className="w-5 h-5" />
-                                </div>
-                                <div className="min-w-0">
-                                  <h4 className="font-display font-bold text-base text-white truncate">
-                                    {folder.name}
-                                  </h4>
-                                  <p className="font-mono text-xs text-[#8E8E9E] mt-1 tabular-nums">
-                                    {filesInside} archivo(s)
-                                    {subfoldersInside > 0
-                                      ? ` · ${subfoldersInside} subcarpeta(s)`
-                                      : ''}
-                                  </p>
-                                </div>
+                              <div className="min-w-0 flex-1">
+                                <h4 className="font-display font-semibold text-base text-[#141413] truncate">
+                                  {folder.name}
+                                </h4>
+                                <p className="text-xs text-[#5E5D59] mt-0.5">
+                                  {filesInside} archivo(s)
+                                  {subfoldersInside > 0
+                                    ? ` · ${subfoldersInside} subcarpeta(s)`
+                                    : ''}
+                                </p>
+                                <p className="text-[11px] text-[#87867F] mt-1">
+                                  Creada por @{folder.createdBy}
+                                </p>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 pt-2">
+                            <div className="flex items-center gap-2 pt-2 border-t border-[#E6E4DD]">
                               <button
                                 type="button"
                                 onClick={() => setCurrentFolderId(folder.id)}
-                                className="flex-1 h-9 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider cursor-pointer"
+                                className="flex-1 h-9 rounded-lg bg-[#141413] hover:bg-[#2A2A28] text-white font-semibold text-xs cursor-pointer transition-colors"
                               >
-                                Abrir Carpeta
+                                Abrir carpeta
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleExtractFolderAsZip(folder.id, folder.name)}
-                                title="Extraer carpeta en .ZIP"
-                                className="h-9 px-3 border border-[#2A2A35] bg-[#14141A] hover:border-white text-white font-mono text-xs inline-flex items-center gap-1 cursor-pointer"
+                                title="Descargar carpeta en .ZIP"
+                                className="h-9 px-3 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-[#141413] font-medium text-xs inline-flex items-center gap-1 cursor-pointer"
                               >
-                                <Download className="w-3.5 h-3.5 text-[#60A5FA]" />
+                                <Download className="w-3.5 h-3.5 text-[#C6613F]" />
                                 <span>.ZIP</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteFolder(folder)}
                                 title="Eliminar carpeta"
-                                className="h-9 w-9 border border-[#2A2A35] bg-[#14141A] hover:border-rose-500 text-[#7E7E8E] hover:text-rose-400 flex items-center justify-center cursor-pointer"
+                                className="h-9 w-9 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-red-300 text-[#87867F] hover:text-[#B91C1C] flex items-center justify-center cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -5636,51 +5103,44 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Uploaded Files Bento Grid */}
+                {/* Uploaded Files Grid */}
                 <div className="space-y-3">
-                  <h3 className="font-mono text-xs uppercase tracking-wider text-[#8E8E9E]">
-                    ARCHIVOS EN ESTE DIRECTORIO ({visibleDocuments.length})
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#87867F]">
+                    Archivos en esta carpeta ({visibleDocuments.length})
                   </h3>
 
                   {visibleDocuments.length === 0 ? (
-                    <div className="border border-[#22222A] bg-[#0E0E12] p-12 text-center">
-                      <Upload className="w-9 h-9 text-[#555566] mx-auto mb-3" />
-                      <p className="font-display text-base font-semibold text-white mb-1">
-                        Esta carpeta aún no tiene archivos
+                    <div className="rounded-2xl border border-[#E6E4DD] bg-white p-10 text-center shadow-xs">
+                      <div className="w-12 h-12 rounded-2xl border border-[#D97757]/30 bg-[#FBEAE4] text-[#C6613F] flex items-center justify-center mx-auto mb-3">
+                        <Upload className="w-6 h-6" />
+                      </div>
+                      <p className="font-display text-lg font-semibold text-[#141413] mb-1">
+                        Todavía no hay archivos en esta carpeta
                       </p>
-                      <p className="text-xs sm:text-sm text-[#8E8E9E] mb-6 max-w-md mx-auto">
-                        Crea un documento pegando el enlace compartido de Google Docs/Sheets/Slides
-                        o sube cualquier archivo o carpeta completa desde tu ordenador.
+                      <p className="text-xs sm:text-sm text-[#5E5D59] mb-6 max-w-md mx-auto leading-relaxed">
+                        Enlaza un documento compartido de Google Docs, Sheets o Slides o sube un archivo desde tu ordenador para empezar a trabajar con tu equipo.
                       </p>
-                      <div className="flex flex-wrap justify-center gap-3">
+                      <div className="flex flex-wrap justify-center gap-2.5">
                         <button
                           type="button"
                           onClick={openCreateGoogleFileModal}
-                          className="px-5 py-2.5 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+                          className="h-10 px-5 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
                         >
                           <FilePlus2 className="w-4 h-4" />
-                          <span>Crear Archivo (Google)</span>
+                          <span>+ Enlazar documento de Google</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleTriggerUpload('files')}
-                          className="px-5 py-2.5 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+                          className="h-10 px-5 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-[#141413] font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
                         >
-                          <Upload className="w-4 h-4 text-[#60A5FA]" />
-                          <span>Subir Archivos</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleTriggerUpload('folder')}
-                          className="px-5 py-2.5 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
-                        >
-                          <FolderUp className="w-4 h-4 text-[#60A5FA]" />
-                          <span>Subir Carpeta</span>
+                          <Upload className="w-4 h-4 text-[#C6613F]" />
+                          <span>Subir archivo desde mi ordenador</span>
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#22222A] border border-[#22222A]">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {visibleDocuments.map((docItem) => {
                         const ext = (
                           docItem.extension ||
@@ -5693,21 +5153,21 @@ export default function App() {
                         return (
                           <div
                             key={docItem.id}
-                            className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-6"
+                            className="rounded-2xl border border-[#E6E4DD] bg-white p-5 shadow-xs flex flex-col justify-between gap-5 hover:border-[#DEDAD0] transition-colors"
                           >
                             <div>
-                              {/* Top Metadata Header Bar (ArtCraft Style) */}
-                              <div className="flex items-center justify-between text-xs font-mono pb-3 mb-4 border-b border-[#22222A]">
-                                <span className="text-white font-bold uppercase">
-                                  EXTENSIÓN: .{ext.toUpperCase()}
+                              {/* Top File Metadata */}
+                              <div className="flex items-center justify-between text-xs pb-3 mb-3.5 border-b border-[#E6E4DD]">
+                                <span className="font-mono font-semibold text-[#5E5D59] uppercase">
+                                  Archivo .{ext.toUpperCase()}
                                 </span>
-                                <span className="text-[#8E8E9E] tabular-nums">
+                                <span className="font-mono text-[#87867F] tabular-nums">
                                   {formatBytes(docItem.sizeBytes || 45000)}
                                 </span>
                               </div>
 
-                              {/* File Icon & Title (Clickable for Code, Markdown & .ZIP Viewer) */}
-                              <div className="flex items-start gap-4 mb-4">
+                              {/* File Icon & Title */}
+                              <div className="flex items-start gap-3.5 mb-4">
                                 {renderTechnicalFileIcon(docItem)}
                                 <div className="min-w-0 flex-1">
                                   {canOpenInBuiltInViewer(docItem.title, docItem.extension) ? (
@@ -5716,47 +5176,45 @@ export default function App() {
                                       onClick={() => setViewerDocItem(docItem)}
                                       className="text-left group cursor-pointer"
                                     >
-                                      <h4 className="font-display font-bold text-base sm:text-lg text-white group-hover:text-[#60A5FA] transition-colors break-words">
+                                      <h4 className="font-display font-semibold text-base sm:text-lg text-[#141413] group-hover:text-[#C6613F] transition-colors break-words">
                                         {docItem.title}
                                       </h4>
                                     </button>
                                   ) : (
-                                    <h4 className="font-display font-bold text-base sm:text-lg text-white break-words">
+                                    <h4 className="font-display font-semibold text-base sm:text-lg text-[#141413] break-words">
                                       {docItem.title}
                                     </h4>
                                   )}
-                                  <p className="text-xs text-[#8E8E9E] mt-1">
+                                  <p className="text-xs text-[#5E5D59] mt-0.5">
                                     {canOpenInBuiltInViewer(docItem.title, docItem.extension) ? (
-                                      <span className="text-[#60A5FA]">
+                                      <span className="text-[#C6613F] font-medium">
                                         {isZipArchiveFile(docItem.title, docItem.extension)
-                                          ? 'Explorable en visor integrado (.ZIP) sin descargar'
-                                          : 'Compatible con Visor de Código / Markdown integrado'}
+                                          ? 'Puedes ver el contenido del .ZIP aquí mismo'
+                                          : 'Puedes abrir y leer este archivo aquí mismo'}
                                       </span>
                                     ) : editorKind ? (
-                                      <span className="text-[#60A5FA]">
-                                        Compatible con {editorLabel}
+                                      <span className="text-[#2E6F40] font-medium">
+                                        Se abre y edita en {editorLabel}
                                       </span>
                                     ) : (
-                                      <span>
-                                        Sin editor en Google · Solo descarga / extracción
-                                      </span>
+                                      <span>Archivo descargable</span>
                                     )}
                                   </p>
                                 </div>
                               </div>
 
                               {/* Responsible Selector */}
-                              <div className="flex items-center justify-between p-3 border border-[#22222A] bg-[#111116] text-xs">
-                                <span className="font-mono text-[#8E8E9E]">RESPONSABLE:</span>
+                              <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-[#E6E4DD] bg-[#FAF9F5] text-xs">
+                                <span className="text-[#5E5D59] font-medium">Responsable:</span>
                                 <select
                                   value={docItem.assigneeUsername}
                                   onChange={(e) =>
                                     handleChangeFileAssignee(docItem, e.target.value)
                                   }
-                                  className="bg-transparent font-mono font-semibold text-white focus:outline-none cursor-pointer"
+                                  className="bg-transparent font-semibold text-[#141413] focus:outline-none cursor-pointer"
                                 >
                                   {activeProject.authorizedUsernames.map((u) => (
-                                    <option key={u} value={u} className="bg-[#0E0E12] text-white">
+                                    <option key={u} value={u} className="bg-white text-[#141413]">
                                       @{u}
                                     </option>
                                   ))}
@@ -5764,21 +5222,19 @@ export default function App() {
                               </div>
                             </div>
 
-                            {/* Bottom Rectangular Action Bar */}
-                            <div className="flex flex-wrap items-center gap-2">
+                            {/* Clear Action Buttons */}
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E6E4DD]">
                               {canOpenInBuiltInViewer(docItem.title, docItem.extension) && (
                                 <button
                                   type="button"
                                   onClick={() => setViewerDocItem(docItem)}
-                                  className="flex-1 h-10 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
+                                  className="flex-1 h-9 px-3 rounded-lg bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                   <span>
                                     {isZipArchiveFile(docItem.title, docItem.extension)
-                                      ? 'Explorar .ZIP'
-                                      : ext === 'md'
-                                        ? 'Ver Markdown'
-                                        : 'Ver Código'}
+                                      ? 'Ver contenido .ZIP'
+                                      : 'Ver archivo'}
                                   </span>
                                 </button>
                               )}
@@ -5788,7 +5244,7 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => handleOpenInGoogleEditor(docItem)}
-                                    className="flex-1 h-10 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
+                                    className="flex-1 h-9 px-3 rounded-lg bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5" />
                                     <span>Abrir en {editorLabel}</span>
@@ -5800,11 +5256,11 @@ export default function App() {
                                       setLinkingDocItem(docItem);
                                       setLinkGoogleUrlInput(docItem.googleDocUrl || '');
                                     }}
-                                    title="Editar o actualizar enlace compartido de Google Docs/Sheets/Slides"
-                                    className="h-10 px-3 border border-[#2A2A35] bg-[#14141A] hover:border-white text-[#60A5FA] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                    title="Cambiar o actualizar el enlace compartido de Google para que tus compañeros puedan entrar"
+                                    className="h-9 px-3 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-[#141413] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                   >
-                                    <Link2 className="w-3.5 h-3.5" />
-                                    <span>{docItem.googleDocUrl ? 'Editar link' : 'Vincular link'}</span>
+                                    <Link2 className="w-3.5 h-3.5 text-[#C6613F]" />
+                                    <span>Cambiar enlace</span>
                                   </button>
                                 </>
                               ) : (
@@ -5814,32 +5270,28 @@ export default function App() {
                                     setLinkingDocItem(docItem);
                                     setLinkGoogleUrlInput(docItem.googleDocUrl || '');
                                   }}
-                                  title="Editar o vincular enlace compartido de Google Drive"
-                                  className="h-10 px-3 border border-[#2A2A35] bg-[#14141A] hover:border-white text-[#60A5FA] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                  title="Vincular o cambiar enlace compartido de Google Drive"
+                                  className="h-9 px-3 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-[#141413] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
-                                  <Link2 className="w-3.5 h-3.5" />
-                                  <span>{docItem.googleDocUrl ? 'Editar link' : 'Link Drive'}</span>
+                                  <Link2 className="w-3.5 h-3.5 text-[#C6613F]" />
+                                  <span>{docItem.googleDocUrl ? 'Cambiar enlace' : 'Añadir enlace'}</span>
                                 </button>
                               )}
 
                               <button
                                 type="button"
                                 onClick={() => handleExtractSingleFile(docItem)}
-                                className={`${
-                                  editorKind || canOpenInBuiltInViewer(docItem.title, docItem.extension)
-                                    ? 'px-4'
-                                    : 'flex-1'
-                                } h-10 border border-[#2A2A35] bg-[#14141A] hover:border-white text-white font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer`}
+                                className="h-9 px-3 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-[#141413] font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
                               >
-                                <Download className="w-3.5 h-3.5 text-emerald-400" />
-                                <span>Extraer (.{ext.toUpperCase()})</span>
+                                <Download className="w-3.5 h-3.5 text-[#2E6F40]" />
+                                <span>Descargar</span>
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => handleDeleteDocument(docItem)}
-                                title="Eliminar archivo"
-                                className="h-10 w-10 border border-[#2A2A35] bg-[#14141A] hover:border-rose-500 text-[#7E7E8E] hover:text-rose-400 flex items-center justify-center cursor-pointer"
+                                title="Borrar archivo"
+                                className="h-9 w-9 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-red-300 text-[#87867F] hover:text-[#B91C1C] flex items-center justify-center cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -5854,76 +5306,53 @@ export default function App() {
             )}
 
             {/* =====================================================================================
-                PESTAÑA 03 · TAREAS DEL GRUPO (CUADRÍCULA BENTO AMPLIA)
+                2. TAREAS DEL EQUIPO (INDIVIDUALES Y GRUPALES)
                ===================================================================================== */}
-            {activeSection === 'tasks' && activeProject && (
-              <div className="space-y-8">
-                {/* Top KPI Strip + Create Task Button */}
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-px bg-[#22222A] border border-[#22222A]">
-                  <div className="bg-[#0E0E12] p-6">
-                    <span className="font-mono text-xs text-[#8E8E9E] block mb-1">
-                      TOTAL TAREAS
-                    </span>
-                    <span className="font-display text-3xl font-bold text-white tabular-nums">
-                      {taskMetrics.total}
-                    </span>
+            {effectiveTab === 'tasks' && activeProject && (
+              <div className="space-y-6">
+                {/* Header & Single Create Task Button */}
+                <div className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#141413]">
+                      Tareas del equipo ({taskMetrics.completed} de {taskMetrics.total} completadas)
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#5E5D59] mt-1">
+                      Crea tareas para un compañero concreto o elige <strong>«Todo el equipo»</strong> para asignar una tarea grupal a todos.
+                    </p>
                   </div>
-                  <div className="bg-[#0E0E12] p-6">
-                    <span className="font-mono text-xs text-amber-400 block mb-1">PENDIENTES</span>
-                    <span className="font-display text-3xl font-bold text-white tabular-nums">
-                      {taskMetrics.pending}
-                    </span>
-                  </div>
-                  <div className="bg-[#0E0E12] p-6">
-                    <span className="font-mono text-xs text-[#60A5FA] block mb-1">EN CURSO</span>
-                    <span className="font-display text-3xl font-bold text-white tabular-nums">
-                      {taskMetrics.inProgress}
-                    </span>
-                  </div>
-                  <div className="bg-[#0E0E12] p-6 flex flex-col justify-between">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-emerald-400">
-                        COMPLETADAS ({taskMetrics.pct}%)
-                      </span>
-                      <span className="font-display text-xl font-bold text-white tabular-nums">
-                        {taskMetrics.completed}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewTaskAssignee(
-                          currentUser?.username || activeProject.authorizedUsernames[0] || 'chiki'
-                        );
-                        setShowTaskModal(true);
-                      }}
-                      className="mt-3 w-full h-9 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Nueva Tarea</span>
-                    </button>
-                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewTaskAssignee('all');
+                      setShowTaskModal(true);
+                    }}
+                    className="h-10 px-5 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto shadow-xs"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Nueva tarea</span>
+                  </button>
                 </div>
 
-                {/* Filter Bar */}
-                <div className="border border-[#22222A] bg-[#0E0E12] px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                {/* Simple Filter Bar */}
+                <div className="rounded-2xl border border-[#E6E4DD] bg-white px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(
                       [
                         { id: 'all', label: `Todas (${taskMetrics.total})` },
                         { id: 'pending', label: `Pendientes (${taskMetrics.pending})` },
                         { id: 'in_progress', label: `En curso (${taskMetrics.inProgress})` },
-                        { id: 'completed', label: `Hechas (${taskMetrics.completed})` },
+                        { id: 'completed', label: `Completadas (${taskMetrics.completed})` },
                       ] as const
                     ).map((st) => (
                       <button
                         key={st.id}
                         type="button"
                         onClick={() => setTaskStatusFilter(st.id)}
-                        className={`px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                           taskStatusFilter === st.id
-                            ? 'bg-white text-[#09090B] font-semibold'
-                            : 'bg-[#14141A] border border-[#2A2A35] text-[#9E9EAE] hover:text-white'
+                            ? 'bg-[#141413] text-white font-semibold'
+                            : 'bg-[#FAF9F5] border border-[#E6E4DD] text-[#5E5D59] hover:text-[#141413]'
                         }`}
                       >
                         {st.label}
@@ -5932,119 +5361,125 @@ export default function App() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-[#8E8E9E]">RESPONSABLE:</span>
+                    <span className="text-xs font-medium text-[#5E5D59]">Ver tareas de:</span>
                     <select
                       value={taskAssigneeFilter}
                       onChange={(e) => setTaskAssigneeFilter(e.target.value)}
-                      className="h-9 px-3 bg-[#09090B] border border-[#2A2A35] font-mono text-xs text-white"
+                      className="h-9 px-3 rounded-lg bg-[#FAF9F5] border border-[#DEDAD0] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#D97757]"
                     >
-                      <option value="all">Todos (Individuales + Grupales)</option>
+                      <option value="all">Todo el grupo</option>
                       <option value="group_only">Solo tareas grupales (Todo el equipo)</option>
                       {activeProject.authorizedUsernames.map((u) => (
                         <option key={u} value={u}>
-                          @{u} (incluye grupales)
+                          @{u}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
 
-                {/* Spacious Tasks Bento Grid */}
+                {/* Tasks Grid */}
                 {filteredTasks.length === 0 ? (
-                  <div className="border border-[#22222A] bg-[#0E0E12] p-12 text-center text-sm text-[#8E8E9E]">
-                    No hay tareas que coincidan con el filtro seleccionado.
+                  <div className="rounded-2xl border border-[#E6E4DD] bg-white p-10 text-center space-y-3">
+                    <p className="font-display text-base font-semibold text-[#141413]">
+                      No hay tareas en esta vista
+                    </p>
+                    <p className="text-xs text-[#5E5D59]">
+                      Pulsa «+ Nueva tarea» arriba a la derecha para organizar el trabajo del proyecto.
+                    </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#22222A] border border-[#22222A]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {filteredTasks.map((task) => {
                       const isGroupTask =
                         task.assigneeUsername.toLowerCase().trim() === 'all' ||
                         task.assigneeUsername.toLowerCase().trim() === 'todos';
                       return (
-                      <div
-                        key={task.id}
-                        className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-6"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between text-xs font-mono pb-3 mb-4 border-b border-[#22222A]">
-                            <span className="text-[#60A5FA] font-bold inline-flex items-center gap-1.5">
-                              {isGroupTask ? (
-                                <>
-                                  <Users className="w-3.5 h-3.5 text-emerald-400" />
-                                  <span className="text-emerald-400">
-                                    TAREA GRUPAL: TODO EL EQUIPO
+                        <div
+                          key={task.id}
+                          className="rounded-2xl border border-[#E6E4DD] bg-white p-5 shadow-xs flex flex-col justify-between gap-4 hover:border-[#DEDAD0] transition-colors"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between text-xs pb-3 mb-3.5 border-b border-[#E6E4DD]">
+                              <span className="font-semibold inline-flex items-center gap-1.5">
+                                {isGroupTask ? (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#EBF5EE] text-[#2E6F40] border border-emerald-200">
+                                    <Users className="w-3.5 h-3.5" />
+                                    <span>Tarea grupal · Todo el equipo</span>
                                   </span>
-                                </>
-                              ) : (
-                                <span>RESPONSABLE: @{task.assigneeUsername}</span>
-                              )}
-                            </span>
-                            <span className="text-[#8E8E9E] tabular-nums">
-                              ENTREGA: {task.dueDate}
-                            </span>
-                          </div>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FBEAE4] text-[#C6613F]">
+                                    Responsable: @{task.assigneeUsername}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="text-[#87867F] font-mono">
+                                Entrega: {task.dueDate}
+                              </span>
+                            </div>
 
-                          <div className="flex items-start gap-3">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleUpdateTaskStatus(
-                                  task,
-                                  task.status === 'completed' ? 'pending' : 'completed'
-                                )
-                              }
-                              className="mt-0.5 cursor-pointer shrink-0"
-                            >
-                              {task.status === 'completed' ? (
-                                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                              ) : task.status === 'in_progress' ? (
-                                <CircleDot className="w-5 h-5 text-[#60A5FA]" />
-                              ) : (
-                                <Circle className="w-5 h-5 text-[#6E6E7E]" />
-                              )}
-                            </button>
-                            <div>
-                              <h3
-                                className={`font-display font-bold text-base ${
-                                  task.status === 'completed'
-                                    ? 'line-through text-[#6E6E7E]'
-                                    : 'text-white'
-                                }`}
+                            <div className="flex items-start gap-3">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateTaskStatus(
+                                    task,
+                                    task.status === 'completed' ? 'pending' : 'completed'
+                                  )
+                                }
+                                title="Marcar como completada o pendiente"
+                                className="mt-0.5 cursor-pointer shrink-0"
                               >
-                                {task.title}
-                              </h3>
-                              {task.description && (
-                                <p className="text-xs sm:text-sm text-[#9E9EAE] mt-2 leading-relaxed">
-                                  {task.description}
-                                </p>
-                              )}
+                                {task.status === 'completed' ? (
+                                  <CheckCircle2 className="w-5 h-5 text-[#2E6F40]" />
+                                ) : task.status === 'in_progress' ? (
+                                  <CircleDot className="w-5 h-5 text-[#C6613F]" />
+                                ) : (
+                                  <Circle className="w-5 h-5 text-[#87867F]" />
+                                )}
+                              </button>
+                              <div>
+                                <h3
+                                  className={`font-display font-semibold text-base ${
+                                    task.status === 'completed'
+                                      ? 'line-through text-[#87867F]'
+                                      : 'text-[#141413]'
+                                  }`}
+                                >
+                                  {task.title}
+                                </h3>
+                                {task.description && (
+                                  <p className="text-xs sm:text-sm text-[#5E5D59] mt-1.5 leading-relaxed">
+                                    {task.description}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-2 pt-3 border-t border-[#22222A]">
-                          <select
-                            value={task.status}
-                            onChange={(e) =>
-                              handleUpdateTaskStatus(task, e.target.value as TaskStatus)
-                            }
-                            className="flex-1 h-9 px-3 bg-[#09090B] border border-[#2A2A35] text-xs font-medium text-white"
-                          >
-                            <option value="pending">Estado: Pendiente</option>
-                            <option value="in_progress">Estado: En curso</option>
-                            <option value="completed">Estado: Completada</option>
-                          </select>
+                          <div className="flex items-center gap-2 pt-3 border-t border-[#E6E4DD]">
+                            <select
+                              value={task.status}
+                              onChange={(e) =>
+                                handleUpdateTaskStatus(task, e.target.value as TaskStatus)
+                              }
+                              className="flex-1 h-9 px-3 rounded-lg bg-[#FAF9F5] border border-[#DEDAD0] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#D97757]"
+                            >
+                              <option value="pending">Estado: Pendiente</option>
+                              <option value="in_progress">Estado: En curso</option>
+                              <option value="completed">Estado: Completada</option>
+                            </select>
 
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTask(task)}
-                            title="Eliminar tarea"
-                            className="h-9 w-9 border border-[#2A2A35] bg-[#14141A] hover:border-rose-500 text-[#7E7E8E] hover:text-rose-400 flex items-center justify-center cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTask(task)}
+                              title="Eliminar tarea"
+                              className="h-9 w-9 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-red-300 text-[#87867F] hover:text-[#B91C1C] flex items-center justify-center cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
                       );
                     })}
                   </div>
@@ -6053,97 +5488,102 @@ export default function App() {
             )}
 
             {/* =====================================================================================
-                PESTAÑA 04 · TABLÓN DE AVISOS DEL EQUIPO
+                3. TABLÓN DE AVISOS DEL EQUIPO (+ REPOSITORIO GITHUB OPCIONAL)
                ===================================================================================== */}
-            {activeSection === 'notices' && activeProject && (
-              <div className="space-y-8">
-                <div className="border border-[#22222A] bg-[#0E0E12] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {effectiveTab === 'notices' && activeProject && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <span className="font-mono text-xs text-amber-400 uppercase block mb-1">
-                      04 · COMUNICACIONES OFICIALES DEL GRUPO
-                    </span>
-                    <h2 className="font-display text-2xl font-bold text-white">
-                      Tablón de Avisos de «{activeProject.name}»
+                    <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#141413]">
+                      Tablón de Avisos del Grupo
                     </h2>
+                    <p className="text-xs sm:text-sm text-[#5E5D59] mt-1">
+                      Deja notas importantes para tus compañeros o menciona a alguien con <strong>@usuario</strong> para enviarle una alerta.
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 self-start sm:self-auto">
                     <button
                       type="button"
                       onClick={() =>
                         setNoticeArchiveView((v) => (v === 'active' ? 'archived' : 'active'))
                       }
-                      className="h-10 px-4 border border-[#2A2A35] bg-[#14141A] hover:border-white text-xs font-semibold text-white cursor-pointer"
+                      className="h-10 px-4 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-xs font-semibold text-[#141413] cursor-pointer"
                     >
-                      {noticeArchiveView === 'active' ? 'Ver Archivados' : 'Ver Activos'}
+                      {noticeArchiveView === 'active' ? 'Ver archivados' : 'Ver avisos activos'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowNoticeModal(true)}
-                      className="h-10 px-4 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-10 px-5 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>Publicar Aviso</span>
+                      <span>+ Publicar aviso</span>
                     </button>
                   </div>
                 </div>
 
                 {visibleNotices.length === 0 ? (
-                  <div className="border border-[#22222A] bg-[#0E0E12] p-12 text-center text-sm text-[#8E8E9E]">
-                    No hay anuncios {noticeArchiveView === 'archived' ? 'archivados' : 'activos'} en
-                    este momento.
+                  <div className="rounded-2xl border border-[#E6E4DD] bg-white p-10 text-center space-y-2">
+                    <p className="font-display text-base font-semibold text-[#141413]">
+                      No hay avisos {noticeArchiveView === 'archived' ? 'archivados' : 'activos'}
+                    </p>
+                    <p className="text-xs text-[#5E5D59]">
+                      Pulsa «+ Publicar aviso» para dejar un mensaje importante a todo el equipo.
+                    </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#22222A] border border-[#22222A]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {visibleNotices.map((notice) => (
                       <div
                         key={notice.id}
-                        className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-6"
+                        className="rounded-2xl border border-[#E6E4DD] bg-white p-5 shadow-xs flex flex-col justify-between gap-4"
                       >
                         <div>
-                          <div className="flex items-center justify-between text-xs font-mono pb-3 mb-4 border-b border-[#22222A]">
+                          <div className="flex items-center justify-between text-xs pb-3 mb-3 border-b border-[#E6E4DD]">
                             <span
-                              className={
+                              className={`px-2.5 py-0.5 rounded-md font-semibold ${
                                 notice.priority === 'urgent'
-                                  ? 'text-rose-400 font-bold'
+                                  ? 'bg-red-50 text-[#B91C1C] border border-red-200'
                                   : notice.priority === 'important'
-                                  ? 'text-amber-400 font-bold'
-                                  : 'text-[#60A5FA]'
-                              }
+                                    ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                    : 'bg-[#FBEAE4] text-[#C6613F]'
+                              }`}
                             >
-                              PRIORIDAD:{' '}
                               {notice.priority === 'urgent'
-                                ? 'URGENTE'
+                                ? 'Urgente'
                                 : notice.priority === 'important'
-                                ? 'IMPORTANTE'
-                                : 'NORMAL'}
+                                  ? 'Importante'
+                                  : 'Aviso'}
                             </span>
-                            <span className="text-[#8E8E9E] tabular-nums">
+                            <span className="text-[#87867F]">
                               @{notice.authorUsername} ·{' '}
                               {new Date(notice.createdAt).toLocaleDateString('es-ES')}
                             </span>
                           </div>
 
-                          <h3 className="font-display font-bold text-lg text-white mb-2">
+                          <h3 className="font-display font-semibold text-lg text-[#141413] mb-1.5">
                             {notice.title}
                           </h3>
-                          <p className="text-sm text-[#A1A1B2] leading-relaxed">{notice.message}</p>
+                          <p className="text-sm text-[#5E5D59] leading-relaxed whitespace-pre-wrap">
+                            {notice.message}
+                          </p>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#22222A]">
+                        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E4DD]">
                           <button
                             type="button"
                             onClick={() => handleToggleArchiveNotice(notice)}
-                            className="h-9 px-3.5 border border-[#2A2A35] bg-[#14141A] hover:border-white text-xs text-white inline-flex items-center gap-1.5 cursor-pointer"
+                            className="h-9 px-3.5 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-xs font-medium text-[#141413] inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             {notice.archived ? (
                               <>
-                                <ArchiveRestore className="w-3.5 h-3.5 text-emerald-400" />
+                                <ArchiveRestore className="w-3.5 h-3.5 text-[#2E6F40]" />
                                 <span>Restaurar</span>
                               </>
                             ) : (
                               <>
-                                <Archive className="w-3.5 h-3.5 text-amber-400" />
+                                <Archive className="w-3.5 h-3.5 text-[#C6613F]" />
                                 <span>Archivar</span>
                               </>
                             )}
@@ -6151,7 +5591,8 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => handleDeleteNotice(notice)}
-                            className="h-9 w-9 border border-[#2A2A35] bg-[#14141A] hover:border-rose-500 text-[#7E7E8E] hover:text-rose-400 flex items-center justify-center cursor-pointer"
+                            title="Borrar aviso"
+                            className="h-9 w-9 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-red-300 text-[#87867F] hover:text-[#B91C1C] flex items-center justify-center cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -6160,784 +5601,280 @@ export default function App() {
                     ))}
                   </div>
                 )}
+
+                {/* Optional GitHub Repository Widget */}
+                <GitHubRepoWidget
+                  githubUrl={activeProject.githubUrl}
+                  onSaveUrl={handleUpdateProjectGithubUrl}
+                />
               </div>
             )}
 
             {/* =====================================================================================
-                PESTAÑA 05 · IA DEL PROYECTO Y CHAT DEL GRUPO (CONSOLA BENTO DE 2 COLUMNAS)
+                4. CAMBIAR O CREAR PROYECTO (MIS PROYECTOS + UNIRSE A PROYECTOS DE COMPAÑEROS)
                ===================================================================================== */}
-            {activeSection === 'assistant' && activeProject && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-px bg-[#22222A] border border-[#22222A]">
-                {/* Left 4 Cols: Mode Selector & Quick Context Prompts */}
-                <div className="lg:col-span-4 bg-[#0E0E12] p-6 flex flex-col justify-between space-y-6">
-                  <div className="space-y-6">
-                    <div>
-                      <span className="font-mono text-xs text-[#60A5FA] uppercase block mb-1">
-                        05 · ASISTENCIA & EQUIPO
-                      </span>
-                      <h2 className="font-display text-xl font-bold text-white">
-                        IA del Proyecto y Chat
-                      </h2>
-                    </div>
-
-                    {/* Mode Switcher */}
-                    <div className="grid grid-cols-2 gap-px bg-[#24242E] border border-[#24242E]">
-                      <button
-                        type="button"
-                        onClick={() => setCommMode('ai')}
-                        className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-                          commMode === 'ai'
-                            ? 'bg-white text-[#09090B]'
-                            : 'bg-[#0E0E12] text-[#8E8E9E] hover:text-white'
-                        }`}
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>IA Proyecto</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setCommMode('chat')}
-                        className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-                          commMode === 'chat'
-                            ? 'bg-white text-[#09090B]'
-                            : 'bg-[#0E0E12] text-[#8E8E9E] hover:text-white'
-                        }`}
-                      >
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        <span>Chat ({projectMessages.length})</span>
-                      </button>
-                    </div>
-
-                    {commMode === 'ai' && (
-                      <div className="space-y-2.5">
-                        <p className="font-mono text-[11px] uppercase text-[#8E8E9E]">
-                          CONSULTAS VISUALES RÁPIDAS:
-                        </p>
-                        {[
-                          {
-                            label: 'Hazme unas estadísticas visuales del proyecto (KPIs y gráficas)',
-                            visual: false,
-                          },
-                          {
-                            label: 'Muéstrame todas las carpetas y archivos en un árbol visual y una tabla limpia',
-                            visual: false,
-                          },
-                          {
-                            label: 'Genera un diagrama visual descargable de la arquitectura o flujo de nuestro proyecto',
-                            visual: true,
-                          },
-                          {
-                            label: 'Haz una hoja de ruta visual con las tareas pendientes por compañero',
-                            visual: false,
-                          },
-                        ].map((item) => (
-                          <button
-                            key={item.label}
-                            type="button"
-                            onClick={() => handleAskProjectAi(item.label, item.visual)}
-                            className="w-full p-3 text-left border border-[#2A2A35] bg-[#111116] hover:border-white text-xs text-[#D4D4DC] transition-colors cursor-pointer flex items-start gap-2"
-                          >
-                            {item.visual ? (
-                              <ImageIcon className="w-3.5 h-3.5 text-[#60A5FA] mt-0.5 shrink-0" />
-                            ) : (
-                              <Sparkles className="w-3.5 h-3.5 text-[#60A5FA] mt-0.5 shrink-0" />
-                            )}
-                            <span>{item.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="p-4 border border-[#22222A] bg-[#111116] text-xs text-[#8E8E9E] space-y-1.5">
-                    <p className="font-mono text-white">CONTEXTO MULTIMODAL ACTIVO:</p>
-                    <p className="tabular-nums">
-                      {projectFolders.length} carpetas · {projectDocuments.length} archivos ·{' '}
-                      {projectTasks.length} tareas
-                    </p>
-                    <p className="text-[11px] text-[#7E7E90]">
-                      Admite adjuntar imágenes, PDF, Word (.docx), código y .ZIP.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Right 8 Cols: Conversation Viewport */}
-                <div
-                  className={`lg:col-span-8 bg-[#09090B] flex flex-col justify-between min-h-[580px] relative transition-colors ${
-                    isDraggingAiFile && commMode === 'ai' ? 'ring-2 ring-[#3B82F6] ring-inset' : ''
-                  }`}
-                  onDragOver={(e) => {
-                    if (commMode !== 'ai') return;
-                    e.preventDefault();
-                    setIsDraggingAiFile(true);
-                  }}
-                  onDragLeave={(e) => {
-                    if (commMode !== 'ai') return;
-                    e.preventDefault();
-                    setIsDraggingAiFile(false);
-                  }}
-                  onDrop={(e) => {
-                    if (commMode !== 'ai') return;
-                    e.preventDefault();
-                    setIsDraggingAiFile(false);
-                    if (e.dataTransfer.files?.length) {
-                      handleProcessAiFiles(e.dataTransfer.files);
-                    }
-                  }}
-                >
-                  {commMode === 'ai' ? (
-                    <>
-                      {isDraggingAiFile && (
-                        <div className="absolute inset-0 z-20 bg-[#09090B]/90 border-2 border-dashed border-[#3B82F6] flex flex-col items-center justify-center gap-2 pointer-events-none p-6 text-center">
-                          <Upload className="w-8 h-8 text-[#60A5FA]" />
-                          <p className="font-display text-sm font-semibold text-white">
-                            Suelta aquí tus archivos para analizarlos con la IA
-                          </p>
-                          <p className="text-xs text-[#8E8E9E]">
-                            Imágenes, PDF, Word (.docx), código fuente o archivos .ZIP (máx. 6 MB)
-                          </p>
-                        </div>
-                      )}
-
-                      <div className="p-4 sm:p-6 space-y-5 h-[500px] overflow-y-auto">
-                        {aiMessages.map((m) => (
-                          <div
-                            key={m.id}
-                            className={`flex flex-col ${
-                              m.role === 'user' ? 'items-end' : 'items-start'
-                            }`}
-                          >
-                            <span className="font-mono text-[10px] uppercase tracking-wider text-[#7E7E8E] mb-1.5">
-                              {m.role === 'user'
-                                ? `@${currentUser.username} · ${m.timestamp}`
-                                : `Asistente IA · ${m.timestamp}`}
-                            </span>
-
-                            {m.role === 'user' ? (
-                              <div className="max-w-2xl px-4 py-3 text-xs sm:text-sm bg-white text-[#09090B] border border-white font-medium space-y-2.5">
-                                {m.attachments && m.attachments.length > 0 && (
-                                  <div className="flex flex-wrap gap-2">
-                                    {m.attachments.map((att) => (
-                                      <div
-                                        key={att.id}
-                                        className="flex items-center gap-2 border border-zinc-300 bg-zinc-100 px-2.5 py-1.5 text-[11px] text-zinc-900"
-                                      >
-                                        {att.previewUrl ? (
-                                          <img
-                                            src={att.previewUrl}
-                                            alt={att.name}
-                                            className="w-8 h-8 object-cover border border-zinc-300 shrink-0"
-                                          />
-                                        ) : (
-                                          <FileText className="w-3.5 h-3.5 text-zinc-700 shrink-0" />
-                                        )}
-                                        <span className="truncate max-w-[150px] font-mono">
-                                          {att.name}
-                                        </span>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                                <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
-                              </div>
-                            ) : (
-                              <div className="w-full max-w-3xl px-4 sm:px-5 py-4 bg-[#111117] border border-[#262634]">
-                                <AiRichMessage text={m.text} />
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                        {isAiThinking && (
-                          <div className="flex items-center gap-2.5 border border-[#242432] bg-[#101017] px-4 py-3 max-w-md">
-                            <RefreshCw className="w-3.5 h-3.5 text-[#60A5FA] animate-spin shrink-0" />
-                            <span className="font-mono text-xs text-[#93C5FD]">
-                              Analizando contexto, archivos y diseñando respuesta visual...
-                            </span>
-                          </div>
-                        )}
-                        <div ref={aiEndRef} />
-                      </div>
-
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          handleAskProjectAi();
-                        }}
-                        className="p-3 sm:p-4 border-t border-[#22222A] bg-[#0E0E12] space-y-2.5"
-                      >
-                        {/* Pending File Attachment Chips */}
-                        {aiAttachments.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
-                            {aiAttachments.map((att) => (
-                              <div
-                                key={att.id}
-                                className="flex items-center gap-2 border border-[#2E2E3D] bg-[#15151E] px-2.5 py-1.5 text-xs text-[#E4E4EE]"
-                              >
-                                {att.previewUrl ? (
-                                  <img
-                                    src={att.previewUrl}
-                                    alt={att.name}
-                                    className="w-7 h-7 object-cover border border-[#323244] shrink-0"
-                                  />
-                                ) : (
-                                  <FileText className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
-                                )}
-                                <div className="min-w-0">
-                                  <p className="font-mono text-[11px] text-white truncate max-w-[160px]">
-                                    {att.name}
-                                  </p>
-                                  <p className="font-mono text-[9px] text-[#8E8E9E]">
-                                    {formatBytes(att.sizeBytes)}
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setAiAttachments((prev) => prev.filter((a) => a.id !== att.id))
-                                  }
-                                  title="Quitar archivo"
-                                  className="text-[#8E8E9E] hover:text-white p-0.5 cursor-pointer"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        <input
-                          ref={aiFileInputRef}
-                          type="file"
-                          multiple
-                          accept="image/*,.pdf,.docx,.zip,.txt,.md,.csv,.json,.py,.js,.ts,.tsx,.jsx,.html,.css,.sql,.java,.c,.cpp,.xml,.yaml,.yml"
-                          className="hidden"
-                          onChange={(e) => {
-                            if (e.target.files?.length) {
-                              handleProcessAiFiles(e.target.files);
-                            }
-                            e.target.value = '';
-                          }}
-                        />
-
-                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                          {/* Upload File Button */}
-                          <button
-                            type="button"
-                            onClick={() => aiFileInputRef.current?.click()}
-                            disabled={isAiThinking}
-                            title="Adjuntar imagen, PDF, Word (.docx), código o .ZIP"
-                            className="h-11 px-3 border border-[#2A2A35] bg-[#121219] hover:border-white text-[#C4C4D4] hover:text-white inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0"
-                          >
-                            <Paperclip className="w-4 h-4 text-[#60A5FA]" />
-                            <span className="hidden sm:inline">Adjuntar</span>
-                          </button>
-
-                          {/* Visual Diagram / Downloadable Graphic Mode Toggle */}
-                          <button
-                            type="button"
-                            onClick={() => setAiVisualMode((prev) => !prev)}
-                            disabled={isAiThinking}
-                            title="Activar modo gráfico/imagen descargable (PNG/SVG)"
-                            className={`h-11 px-3 border inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
-                              aiVisualMode
-                                ? 'border-[#3B82F6] bg-[#3B82F6]/20 text-[#93C5FD]'
-                                : 'border-[#2A2A35] bg-[#121219] hover:border-white text-[#C4C4D4] hover:text-white'
-                            }`}
-                          >
-                            <ImageIcon className="w-4 h-4" />
-                            <span className="hidden md:inline">
-                              {aiVisualMode ? 'Gráfico: ON' : 'Gráfico'}
-                            </span>
-                          </button>
-
-                          <input
-                            type="text"
-                            value={aiQuestion}
-                            onChange={(e) => setAiQuestion(e.target.value)}
-                            placeholder={
-                              aiVisualMode
-                                ? 'Describe el diagrama, esquema o gráfico visual que quieres generar...'
-                                : `Pregunta, pide estadísticas visuales o sube un archivo sobre "${activeProject.name}"...`
-                            }
-                            className="flex-1 min-w-[180px] h-11 px-4 bg-[#09090B] border border-[#2A2A35] text-sm text-white focus:outline-none focus:border-white"
-                          />
-
-                          <button
-                            type="submit"
-                            disabled={isAiThinking || (!aiQuestion.trim() && aiAttachments.length === 0)}
-                            className="h-11 px-5 bg-white hover:bg-zinc-200 disabled:opacity-50 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer shrink-0"
-                          >
-                            <Send className="w-4 h-4" />
-                            <span>Preguntar</span>
-                          </button>
-                        </div>
-                      </form>
-                    </>
-                  ) : (
-                    <>
-                      <div className="px-6 py-3 border-b border-[#1D1D25] bg-[#0C0C10] flex items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] uppercase text-[#A1A1B2]">
-                          CHAT DEL EQUIPO · {activeProject.name}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase text-emerald-400">
-                          <span className="w-1.5 h-1.5 bg-emerald-400 animate-pulse" />
-                          EN DIRECTO
-                        </span>
-                      </div>
-
-                      <div className="p-6 space-y-4 h-[410px] overflow-y-auto">
-                        {projectMessages.length === 0 ? (
-                          <p className="text-xs text-[#6E6E7E] text-center py-12">
-                            Todavía no hay mensajes en el chat del grupo. Escribe el primero y tus compañeros lo verán al instante.
-                          </p>
-                        ) : (
-                          projectMessages.map((m) => {
-                            const isMe =
-                              m.senderUsername.toLowerCase() === currentUser.username.toLowerCase();
-                            const timeStr = new Date(m.createdAt).toLocaleTimeString('es-ES', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            });
-                            return (
-                              <div
-                                key={m.id}
-                                className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
-                              >
-                                <span className="font-mono text-[11px] text-[#7E7E8E] mb-1">
-                                  @{m.senderUsername} · {timeStr}
-                                </span>
-                                <div
-                                  className={`max-w-lg px-4 py-2.5 text-xs sm:text-sm border break-words ${
-                                    isMe
-                                      ? 'bg-white text-[#09090B] border-white font-medium'
-                                      : 'bg-[#121218] text-[#E4E4EC] border-[#262632]'
-                                  }`}
-                                >
-                                  {m.text}
-                                </div>
-                              </div>
-                            );
-                          })
-                        )}
-                        <div ref={chatEndRef} />
-                      </div>
-
-                      <form
-                        onSubmit={handleSendChatMessage}
-                        className="p-4 border-t border-[#22222A] bg-[#0E0E12] flex gap-2"
-                      >
-                        <input
-                          type="text"
-                          value={chatInput}
-                          onChange={(e) => setChatInput(e.target.value)}
-                          placeholder="Escribe un mensaje para el equipo..."
-                          className="flex-1 h-11 px-4 bg-[#09090B] border border-[#2A2A35] text-sm text-white focus:outline-none focus:border-white"
-                        />
-                        <button
-                          type="submit"
-                          className="h-11 px-6 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
-                        >
-                          <Send className="w-4 h-4" />
-                          <span>Enviar</span>
-                        </button>
-                      </form>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* =====================================================================================
-                PESTAÑA 06 · ESTADÍSTICAS Y CURVA DE RITMO (BURNDOWN + APORTACIÓN + CUOTA 50 MB)
-               ===================================================================================== */}
-            {activeSection === 'stats' && activeProject && (
-              <ProjectStatsTab
-                projectName={activeProject.name}
-                authorizedUsernames={activeProject.authorizedUsernames}
-                tasks={projectTasks}
-                documents={projectDocuments}
-                sectionPrefix="06"
-              />
-            )}
-
-            {/* =====================================================================================
-                PESTAÑA 07 · MIS PROYECTOS, GOOGLE DRIVE Y CUOTA GRATUITA (BENTO LAUNCHER)
-               ===================================================================================== */}
-            {activeSection === 'projects' && (
+            {effectiveTab === 'projects' && (
               <div className="space-y-8">
-                {/* Top Header */}
-                <div className="border border-[#22222A] bg-[#0E0E12] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <span className="font-mono text-xs text-[#60A5FA] uppercase block mb-1">
-                      07 · MIS PROYECTOS Y CONEXIÓN GOOGLE DRIVE
-                    </span>
-                    <h2 className="font-display text-2xl font-bold text-white">
-                      Mis Proyectos ({myProjects.length} / {MAX_ACTIVE_PROJECTS} Gratis)
-                    </h2>
-                  </div>
+                {/* Section A: Mis Proyectos */}
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#C6613F] block mb-1">
+                        Tus espacios de trabajo
+                      </span>
+                      <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#141413]">
+                        Mis Proyectos ({myProjects.length} de {MAX_ACTIVE_PROJECTS})
+                      </h2>
+                      <p className="text-xs sm:text-sm text-[#5E5D59] mt-1">
+                        Haz clic en cualquier proyecto para abrir sus archivos y tareas, o crea uno nuevo para tu grupo.
+                      </p>
+                    </div>
 
-                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSection('explore')}
-                      className="h-10 px-4 border border-[#3B82F6] bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 text-[#60A5FA] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
-                    >
-                      <Compass className="w-4 h-4" />
-                      <span>Explorar Proyectos</span>
-                    </button>
                     <button
                       type="button"
                       onClick={openCreateProjectModal}
-                      className="h-10 px-5 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+                      className="h-10 px-5 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto shadow-xs"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>Crear Nuevo Proyecto</span>
+                      <span>+ Crear nuevo proyecto</span>
                     </button>
                   </div>
-                </div>
 
-                {/* Projects Bento Grid (ArtCraft Launcher Style) */}
-                {myProjects.length === 0 ? (
-                  <div className="border border-[#22222A] bg-[#0E0E12] p-10 text-center space-y-4">
-                    <Folder className="w-9 h-9 text-[#60A5FA] mx-auto" />
-                    <p className="text-sm text-[#A1A1B2]">
-                      Aún no tienes proyectos en tu lista. Crea uno nuevo o únete a uno desde{' '}
-                      <strong className="text-white">08 · Explorar</strong>.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#22222A] border border-[#22222A]">
-                    {myProjects.map((proj, index) => {
-                      const isSelected = activeProject?.id === proj.id;
-                      const isOwner =
-                        proj.ownerUsername.toLowerCase() === currentUser.username.toLowerCase();
-                      return (
-                        <div
-                          key={proj.id}
-                          className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-6"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between text-xs font-mono pb-3 mb-4 border-b border-[#22222A]">
-                              <span className="text-[#60A5FA]">
-                                PROYECTO 0{index + 1} · @{proj.ownerUsername}
-                              </span>
-                              <span className="text-[#8E8E9E] tabular-nums">
-                                {new Date(proj.dueDate).toLocaleDateString('es-ES')}
-                              </span>
-                            </div>
+                  {myProjects.length === 0 ? (
+                    <div className="rounded-2xl border border-[#E6E4DD] bg-white p-10 text-center space-y-3">
+                      <Folder className="w-8 h-8 text-[#C6613F] mx-auto" />
+                      <p className="text-sm text-[#5E5D59]">
+                        Todavía no estás en ningún proyecto. Crea uno nuevo arriba o únete al de tus compañeros aquí abajo.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {myProjects.map((proj) => {
+                        const isSelected = activeProject?.id === proj.id;
+                        const isOwner =
+                          proj.ownerUsername.toLowerCase() === currentUser.username.toLowerCase();
+                        return (
+                          <div
+                            key={proj.id}
+                            className={`rounded-2xl border p-5 flex flex-col justify-between gap-5 transition-all ${
+                              isSelected
+                                ? 'border-[#D97757] bg-white ring-2 ring-[#D97757]/20 shadow-sm'
+                                : 'border-[#E6E4DD] bg-white hover:border-[#DEDAD0] shadow-xs'
+                            }`}
+                          >
+                            <div>
+                              <div className="flex items-center justify-between text-xs pb-3 mb-3 border-b border-[#E6E4DD]">
+                                <span className="font-semibold text-[#C6613F]">
+                                  {proj.subject}
+                                </span>
+                                <span className="text-[#87867F]">
+                                  Entrega: {new Date(proj.dueDate).toLocaleDateString('es-ES')}
+                                </span>
+                              </div>
 
-                            <div className="flex items-start justify-between gap-3 mb-3">
-                              <div>
-                                <h3 className="font-display font-bold text-lg text-white">
+                              <div className="flex items-start justify-between gap-2 mb-2">
+                                <h3 className="font-display font-semibold text-lg text-[#141413]">
                                   {proj.name}
                                 </h3>
-                                <p className="font-mono text-xs text-[#8E8E9E] mt-0.5">
-                                  {proj.subject} · {proj.authorizedUsernames.length} integrante(s)
-                                </p>
+                                {isSelected && (
+                                  <span className="px-2 py-0.5 rounded-md bg-[#FBEAE4] text-[#C6613F] text-[11px] font-semibold shrink-0">
+                                    Activo
+                                  </span>
+                                )}
                               </div>
-                              {proj.hasPassword ? (
-                                <Unlock className="w-4 h-4 text-emerald-400 shrink-0" />
-                              ) : null}
+
+                              <p className="text-xs text-[#5E5D59] leading-relaxed line-clamp-2 mb-3">
+                                {proj.description}
+                              </p>
+
+                              <p className="text-xs text-[#87867F]">
+                                Creador: <strong className="text-[#141413]">@{proj.ownerUsername}</strong> · {proj.authorizedUsernames.length} miembro(s)
+                              </p>
                             </div>
 
-                            <p className="text-xs text-[#9E9EAE] leading-relaxed line-clamp-3">
-                              {proj.description}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-2 pt-2">
-                            <button
-                              type="button"
-                              onClick={() => handleSelectProject(proj)}
-                              className={`flex-1 h-10 font-semibold text-xs uppercase tracking-wider cursor-pointer ${
-                                isSelected
-                                  ? 'bg-[#3B82F6] text-white'
-                                  : 'bg-white hover:bg-zinc-200 text-[#09090B]'
-                              }`}
-                            >
-                              {isSelected ? 'Proyecto Activo (Abrir)' : 'Seleccionar Proyecto'}
-                            </button>
-
-                            {isOwner && (
+                            <div className="flex items-center gap-2 pt-3 border-t border-[#E6E4DD]">
                               <button
                                 type="button"
-                                onClick={() => handleDeleteProject(proj)}
-                                title="Eliminar proyecto"
-                                className="h-10 w-10 border border-[#2A2A35] bg-[#14141A] hover:border-rose-500 text-[#7E7E8E] hover:text-rose-400 flex items-center justify-center cursor-pointer"
+                                onClick={() => {
+                                  handleSelectProject(proj);
+                                  setActiveSection('files');
+                                }}
+                                className={`flex-1 h-9 rounded-lg font-semibold text-xs cursor-pointer transition-colors ${
+                                  isSelected
+                                    ? 'bg-[#D97757] hover:bg-[#C6613F] text-white'
+                                    : 'bg-[#141413] hover:bg-[#2A2A28] text-white'
+                                }`}
                               >
-                                <Trash2 className="w-4 h-4" />
+                                {isSelected ? 'Ver archivos del proyecto' : 'Abrir este proyecto'}
                               </button>
-                            )}
+
+                              {isOwner && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteProject(proj)}
+                                  title="Eliminar proyecto"
+                                  className="h-9 w-9 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] hover:border-red-300 text-[#87867F] hover:text-[#B91C1C] flex items-center justify-center cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Bottom Row: Google Drive Integration + Free Storage Quota + Student Session */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#22222A] border border-[#22222A]">
-                  {/* Cell 1: Google Drive & Docs Connection */}
-                  <div className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#22222A]">
-                        <span className="font-mono text-xs uppercase text-[#8E8E9E]">
-                          GOOGLE DRIVE & DOCS
-                        </span>
-                        <span className="font-mono text-xs text-[#60A5FA]">SINCRONIZACIÓN</span>
-                      </div>
-                      <p className="text-xs text-[#9E9EAE] leading-relaxed mb-4">
-                        Conecta tu cuenta de Google para subir y abrir automáticamente documentos
-                        Word, Excel y PowerPoint en Google Docs, Sheets y Slides.
-                      </p>
+                        );
+                      })}
                     </div>
-
-                    {googleUserEmail ? (
-                      <div className="space-y-2">
-                        <div className="p-2.5 border border-emerald-500/40 bg-emerald-500/10 font-mono text-xs text-emerald-300 truncate">
-                          {googleUserEmail}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => logoutGoogle()}
-                          className="w-full h-9 border border-[#2A2A35] bg-[#14141A] hover:border-white text-xs text-white cursor-pointer"
-                        >
-                          Desconectar Google
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <GoogleSignInButton
-                          onClick={handleGoogleConnect}
-                          isLoading={isGoogleLoggingIn}
-                          label="Conectar Google Drive"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Cell 2: Free Tier Storage Quota */}
-                  <div className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#22222A]">
-                        <span className="font-mono text-xs uppercase text-[#8E8E9E]">
-                          LÍMITES 100% GRATUITOS
-                        </span>
-                        <span className="font-mono text-xs text-emerald-400">PLAN GRATIS</span>
-                      </div>
-                      <p className="font-display text-2xl font-bold text-white tabular-nums mb-2">
-                        {formatBytes(projectStorageBytes)} / {formatBytes(MAX_PROJECT_STORAGE_BYTES)}
-                      </p>
-                      <div className="h-2 w-full bg-[#22222A] overflow-hidden mb-3">
-                        <div
-                          className={`h-full transition-all ${
-                            projectStoragePct > 85 ? 'bg-rose-500' : 'bg-emerald-400'
-                          }`}
-                          style={{ width: `${projectStoragePct}%` }}
-                        />
-                      </div>
-                      <p className="text-xs text-[#8E8E9E] leading-relaxed">
-                        Límite calibrado a 50 MB por proyecto y máximo {MAX_ACTIVE_PROJECTS}{' '}
-                        proyectos activos para mantener la base de datos y el alojamiento 100%
-                        gratis.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Cell 3: Active Student Account */}
-                  <div className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#22222A]">
-                        <span className="font-mono text-xs uppercase text-[#8E8E9E]">
-                          SESIÓN DEL ALUMNO
-                        </span>
-                        <Layers className="w-4 h-4 text-[#60A5FA]" />
-                      </div>
-                      <p className="font-display text-xl font-bold text-white">
-                        @{currentUser.username}
-                      </p>
-                      <p className="text-xs text-[#8E8E9E] mt-1">{currentUser.displayName}</p>
-                      <p className="font-mono text-xs text-[#60A5FA] mt-2">{currentUser.role}</p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleLogoutStudent}
-                      className="w-full h-10 border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>Cerrar Sesión</span>
-                    </button>
-                  </div>
+                  )}
                 </div>
-              </div>
-            )}
 
-            {/* =====================================================================================
-                PESTAÑA 08 · EXPLORAR PROYECTOS (DIRECTORIO DE PROYECTOS DE LA CLASE + UNIRSE)
-               ===================================================================================== */}
-            {activeSection === 'explore' && (
-              <div className="space-y-6">
-                {/* Explore Header & Search Controls */}
-                <div className="border border-[#22222A] bg-[#0E0E12] p-5 sm:p-6 space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div className="max-w-2xl">
-                      <span className="font-mono text-[11px] text-[#60A5FA] uppercase tracking-wider block mb-1.5">
-                        08 · DIRECTORIO COLABORATIVO DE LA CLASE
+                {/* Section B: Explorar Proyectos de Compañeros */}
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+                    <div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#5E5D59] block mb-1">
+                        Directorio de la clase
                       </span>
-                      <h2 className="font-display text-2xl font-bold text-white">
-                        Explorar Proyectos
-                      </h2>
-                      <p className="text-xs sm:text-sm text-[#8E8E9E] mt-1.5 leading-relaxed">
-                        Descubre proyectos creados por otros estudiantes y únete directamente. Si un
-                        proyecto está protegido con contraseña, el sistema te la pedirá antes de
-                        darte acceso.
+                      <h3 className="font-display text-lg sm:text-xl font-semibold text-[#141413]">
+                        Unirse a proyectos de compañeros
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#5E5D59] mt-0.5">
+                        Busca el proyecto que haya creado tu compañero y únete con un clic.
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={openCreateProjectModal}
-                      className="h-10 px-5 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer self-start"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Crear Proyecto</span>
-                    </button>
-                  </div>
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-[#E6E4DD]">
+                      <div className="relative flex-1 max-w-md">
+                        <Search className="w-4 h-4 text-[#87867F] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={exploreSearchQuery}
+                          onChange={(e) => setExploreSearchQuery(e.target.value)}
+                          placeholder="Buscar por nombre del proyecto, asignatura o @compañero..."
+                          className="w-full h-10 pl-10 pr-4 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
+                        />
+                      </div>
 
-                  <div className="pt-4 border-t border-[#1D1D25] flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div className="relative flex-1 max-w-md">
-                      <Search className="w-4 h-4 text-[#7E7E8E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={exploreSearchQuery}
-                        onChange={(e) => setExploreSearchQuery(e.target.value)}
-                        placeholder="Buscar por nombre, asignatura o @creador..."
-                        className="w-full h-10 pl-10 pr-4 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {(
-                        [
-                          { id: 'all', label: 'Todos' },
-                          { id: 'open', label: 'Abiertos' },
-                          { id: 'protected', label: 'Con Contraseña' },
-                          { id: 'others', label: 'De otros grupos' },
-                        ] as const
-                      ).map((f) => (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => setExploreFilter(f.id)}
-                          className={`h-9 px-3.5 text-xs font-mono uppercase transition-colors cursor-pointer ${
-                            exploreFilter === f.id
-                              ? 'bg-white text-[#09090B] font-semibold'
-                              : 'border border-[#2A2A35] bg-[#14141A] text-[#A1A1B2] hover:text-white'
-                          }`}
-                        >
-                          {f.label}
-                        </button>
-                      ))}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(
+                          [
+                            { id: 'all', label: 'Todos' },
+                            { id: 'open', label: 'Abiertos' },
+                            { id: 'protected', label: 'Con contraseña' },
+                            { id: 'others', label: 'De otros compañeros' },
+                          ] as const
+                        ).map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setExploreFilter(f.id)}
+                            className={`h-9 px-3.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                              exploreFilter === f.id
+                                ? 'bg-[#141413] text-white font-semibold'
+                                : 'border border-[#DEDAD0] bg-[#FAF9F5] text-[#5E5D59] hover:text-[#141413]'
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
+
+                  {exploredProjects.length === 0 ? (
+                    <div className="rounded-2xl border border-[#E6E4DD] bg-white p-10 text-center space-y-2">
+                      <Compass className="w-8 h-8 text-[#87867F] mx-auto" />
+                      <p className="text-sm font-semibold text-[#141413]">
+                        No se encontraron proyectos con este filtro
+                      </p>
+                      <p className="text-xs text-[#5E5D59] max-w-md mx-auto">
+                        Prueba otra búsqueda o crea un proyecto nuevo arriba.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {exploredProjects.map((proj) => {
+                        const isMember = isUserMemberOfProject(proj, currentUser);
+                        const isSelected = activeProject?.id === proj.id;
+                        return (
+                          <div
+                            key={proj.id}
+                            className="rounded-2xl border border-[#E6E4DD] bg-white p-5 shadow-xs flex flex-col justify-between gap-4 hover:border-[#DEDAD0] transition-colors"
+                          >
+                            <div>
+                              <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E6E4DD] text-xs">
+                                <span className="font-semibold text-[#141413] truncate">
+                                  Creado por @{proj.ownerUsername}
+                                </span>
+                                {proj.hasPassword ? (
+                                  <span className="inline-flex items-center gap-1 text-amber-700 font-medium shrink-0">
+                                    <Lock className="w-3.5 h-3.5" />
+                                    Con contraseña
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 text-[#2E6F40] font-medium shrink-0">
+                                    <Unlock className="w-3.5 h-3.5" />
+                                    Abierto
+                                  </span>
+                                )}
+                              </div>
+
+                              <h3 className="font-display font-semibold text-lg text-[#141413] leading-snug mb-1">
+                                {proj.name}
+                              </h3>
+                              <p className="text-xs font-medium text-[#C6613F] mb-2">{proj.subject}</p>
+                              <p className="text-xs text-[#5E5D59] leading-relaxed line-clamp-2">
+                                {proj.description || 'Proyecto colaborativo de clase.'}
+                              </p>
+                            </div>
+
+                            <div className="space-y-3 pt-3 border-t border-[#E6E4DD]">
+                              <div className="flex items-center justify-between text-xs text-[#87867F]">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Users className="w-3.5 h-3.5 text-[#C6613F]" />
+                                  {proj.authorizedUsernames.length} miembro(s)
+                                </span>
+                                <span>
+                                  Entrega: {new Date(proj.dueDate).toLocaleDateString('es-ES')}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleSelectProject(proj);
+                                  if (isMember) setActiveSection('files');
+                                }}
+                                className={`w-full h-9 rounded-lg font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                                  isMember
+                                    ? isSelected
+                                      ? 'bg-[#D97757] text-white'
+                                      : 'border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-[#141413]'
+                                    : 'bg-[#141413] hover:bg-[#2A2A28] text-white'
+                                }`}
+                              >
+                                {isMember ? (
+                                  <>
+                                    <ArrowRight className="w-3.5 h-3.5" />
+                                    <span>{isSelected ? 'Proyecto activo (Ver archivos)' : 'Abrir proyecto'}</span>
+                                  </>
+                                ) : proj.hasPassword ? (
+                                  <>
+                                    <Lock className="w-3.5 h-3.5" />
+                                    <span>Unirse con contraseña</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <UserPlus className="w-3.5 h-3.5" />
+                                    <span>Unirse a este proyecto</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-
-                {/* Explored Projects Bento Grid */}
-                {exploredProjects.length === 0 ? (
-                  <div className="border border-[#22222A] bg-[#0E0E12] p-12 text-center space-y-3">
-                    <Compass className="w-9 h-9 text-[#555566] mx-auto" />
-                    <p className="text-sm font-medium text-white">
-                      No se encontraron proyectos con este filtro
-                    </p>
-                    <p className="text-xs text-[#8E8E9E] max-w-md mx-auto">
-                      {!googleUserEmail
-                        ? 'Inicia sesión con Google arriba para ver en tiempo real los proyectos creados por tus compañeros desde otros ordenadores.'
-                        : 'Prueba otra búsqueda o crea un nuevo proyecto para que aparezca aquí.'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#22222A] border border-[#22222A]">
-                    {exploredProjects.map((proj) => {
-                      const isMember = isUserMemberOfProject(proj, currentUser);
-                      const isSelected = activeProject?.id === proj.id;
-                      return (
-                        <div
-                          key={proj.id}
-                          className="bg-[#0E0E12] p-6 flex flex-col justify-between gap-5"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#22222A] font-mono text-[11px]">
-                              <span className="text-[#60A5FA] truncate">
-                                @{proj.ownerUsername}
-                              </span>
-                              {proj.hasPassword ? (
-                                <span className="inline-flex items-center gap-1 text-amber-400 shrink-0">
-                                  <Lock className="w-3 h-3" />
-                                  CON CONTRASEÑA
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-emerald-400 shrink-0">
-                                  <Unlock className="w-3 h-3" />
-                                  ABIERTO
-                                </span>
-                              )}
-                            </div>
-
-                            <h3 className="font-display font-bold text-lg text-white leading-snug mb-1">
-                              {proj.name}
-                            </h3>
-                            <p className="font-mono text-xs text-[#8E8E9E] mb-3">{proj.subject}</p>
-                            <p className="text-xs text-[#9E9EAE] leading-relaxed line-clamp-3">
-                              {proj.description || 'Proyecto colaborativo de informática.'}
-                            </p>
-                          </div>
-
-                          <div className="space-y-3 pt-2 border-t border-[#1D1D25]">
-                            <div className="flex items-center justify-between text-[11px] font-mono text-[#7E7E8E]">
-                              <span className="inline-flex items-center gap-1.5">
-                                <Users className="w-3.5 h-3.5 text-[#60A5FA]" />
-                                {proj.authorizedUsernames.length} miembro(s)
-                              </span>
-                              <span>
-                                Entrega: {new Date(proj.dueDate).toLocaleDateString('es-ES')}
-                              </span>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleSelectProject(proj)}
-                              className={`w-full h-10 font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-                                isMember
-                                  ? isSelected
-                                    ? 'bg-[#3B82F6] text-white'
-                                    : 'border border-[#3B82F6] bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 text-[#60A5FA]'
-                                  : 'bg-white hover:bg-zinc-200 text-[#09090B]'
-                              }`}
-                            >
-                              {isMember ? (
-                                <>
-                                  <ArrowRight className="w-3.5 h-3.5" />
-                                  <span>{isSelected ? 'Proyecto Activo' : 'Abrir Proyecto'}</span>
-                                </>
-                              ) : proj.hasPassword ? (
-                                <>
-                                  <Lock className="w-3.5 h-3.5" />
-                                  <span>Unirse con Contraseña</span>
-                                </>
-                              ) : (
-                                <>
-                                  <UserPlus className="w-3.5 h-3.5" />
-                                  <span>Unirse al Proyecto</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             )}
           </>
@@ -6946,20 +5883,20 @@ export default function App() {
 
       {/* ==================== MODAL: AVISO INICIO DE SESIÓN CON GOOGLE REQUERIDO ==================== */}
       {googlePromptModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-md border border-[#3B82F6]/60 bg-[#0E0E12] p-6 space-y-5">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#22222A]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E6E4DD]">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 border border-[#3B82F6]/50 bg-[#3B82F6]/15 flex items-center justify-center text-[#60A5FA] shrink-0">
-                  <HardDrive className="w-4 h-4" />
+                <div className="w-10 h-10 rounded-xl border border-[#D97757]/30 bg-[#FBEAE4] flex items-center justify-center text-[#C6613F] shrink-0">
+                  <HardDrive className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-mono text-[10px] text-[#60A5FA] uppercase block">
+                  <span className="text-[11px] font-semibold text-[#C6613F] uppercase block">
                     {googlePromptModal.isFirstTime
-                      ? 'PRIMER ACCESO · GOOGLE DRIVE & DOCS'
-                      : 'ACCIÓN REQUIERE CUENTA DE GOOGLE'}
+                      ? 'Conectar Google Drive'
+                      : 'Cuenta de Google necesaria'}
                   </span>
-                  <h3 className="font-display font-bold text-sm text-white">
+                  <h3 className="font-display font-semibold text-base text-[#141413]">
                     {googlePromptModal.title}
                   </h3>
                 </div>
@@ -6967,13 +5904,13 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setGooglePromptModal((prev) => ({ ...prev, isOpen: false }))}
-                className="p-1 text-[#8E8E9E] hover:text-white cursor-pointer"
+                className="p-1 text-[#87867F] hover:text-[#141413] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs sm:text-sm text-[#B4B4C2] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#5E5D59] leading-relaxed">
               {googlePromptModal.description}
             </p>
 
@@ -6981,63 +5918,14 @@ export default function App() {
               <GoogleSignInButton
                 onClick={handleGoogleConnect}
                 isLoading={isGoogleLoggingIn}
-                label="Iniciar sesión con Google ahora"
+                label="Conectar mi cuenta de Google"
               />
-
-              {isTauriDesktopApp() && isGoogleLoggingIn && desktopLoginPrompt && (
-                <div className="border border-[#3B82F6]/45 bg-[#0E1320] p-3.5 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#60A5FA]">
-                      {copiedDesktopAuthLink
-                        ? 'ENLACE COPIADO AL PORTAPAPELES'
-                        : 'CONECTA DRIVE DESDE TU NAVEGADOR'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void cancelDesktopBrowserLogin()}
-                      className="shrink-0 border border-[#3B82F6]/40 px-2 py-0.5 text-[11px] font-semibold text-[#BFDBFE] hover:bg-[#3B82F6]/20 hover:text-white cursor-pointer"
-                    >
-                      Cancelar
-                    </button>
-                  </div>
-                  <p className="text-[#D4D4DC] leading-relaxed text-[11px]">
-                    Pega este enlace (<strong className="text-white font-mono">Ctrl + V</strong>) en
-                    tu navegador habitual y autoriza Google Drive:
-                  </p>
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      readOnly
-                      value={desktopLoginPrompt.authUrl}
-                      onFocus={(e) => e.currentTarget.select()}
-                      className="flex-1 h-9 px-2.5 bg-[#09090B] border border-[#2A2A35] font-mono text-[11px] text-[#93C5FD] focus:outline-none focus:border-[#3B82F6]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyDesktopAuthUrl(desktopLoginPrompt.authUrl)}
-                      className="h-9 px-3 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold text-[11px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                    >
-                      {copiedDesktopAuthLink ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Copiado</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Copiar link</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              )}
 
               {googlePromptModal.onContinueLocal && googlePromptModal.continueLocalLabel && (
                 <button
                   type="button"
                   onClick={() => googlePromptModal.onContinueLocal?.()}
-                  className="w-full h-10 border border-[#2E2E3A] bg-[#14141A] hover:border-white text-xs text-[#D4D4DC] font-medium transition-colors cursor-pointer"
+                  className="w-full h-10 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#141413] text-xs text-[#141413] font-semibold transition-colors cursor-pointer"
                 >
                   {googlePromptModal.continueLocalLabel}
                 </button>
@@ -7049,47 +5937,51 @@ export default function App() {
                   void cancelDesktopBrowserLogin();
                   setGooglePromptModal((prev) => ({ ...prev, isOpen: false }));
                 }}
-                className="w-full h-9 text-xs text-[#8E8E9E] hover:text-white transition-colors cursor-pointer"
+                className="w-full h-9 text-xs text-[#87867F] hover:text-[#141413] transition-colors cursor-pointer"
               >
-                {googlePromptModal.isFirstTime ? 'Más tarde' : 'Cancelar'}
+                {googlePromptModal.isFirstTime ? 'Ahora no' : 'Cancelar'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ==================== MODAL: CREAR ARCHIVO CON ENLACE COMPARTIDO DE GOOGLE ==================== */}
+      {/* ==================== MODAL: ENLAZAR DOCUMENTO DE GOOGLE DOCS / SHEETS / SLIDES ==================== */}
       {showCreateGoogleFileModal && activeProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 overflow-y-auto">
-          <div className="w-full max-w-lg border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#22222A]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="w-full max-w-lg rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E4DD]">
               <div>
-                <span className="font-mono text-[10px] text-[#60A5FA] uppercase block">
-                  NUEVO ARCHIVO COMPARTIDO DEL PROYECTO
+                <span className="text-[11px] font-semibold text-[#C6613F] uppercase block">
+                  Documento compartido en vivo
                 </span>
-                <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white">
-                  Crear Archivo con Enlace de Google Docs / Sheets / Slides
+                <h3 className="font-display font-semibold text-lg text-[#141413]">
+                  Enlazar documento de Google Docs, Sheets o Slides
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreateGoogleFileModal(false)}
-                className="p-1 text-[#8E8E9E] hover:text-white cursor-pointer"
+                className="p-1 text-[#87867F] hover:text-[#141413] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-[#9E9EAE] leading-relaxed">
-              Pega el <strong>enlace para compartir</strong> que te da Google Docs, Sheets o Slides.
-              Cuando cualquier compañero del grupo abra este archivo desde ChikiHub, se abrirá
-              directamente ese documento compartido para editar juntos.
-            </p>
+            <div className="rounded-xl border border-[#E6E4DD] bg-[#FAF9F5] p-3.5 text-xs text-[#5E5D59] space-y-1 leading-relaxed">
+              <p className="font-semibold text-[#141413]">¿Cómo funciona?</p>
+              <p>
+                1. Abre tu documento en Google Docs, Sheets o Slides y pulsa el botón <strong>«Compartir»</strong> (arriba a la derecha).
+              </p>
+              <p>
+                2. Elige <strong>«Cualquier persona con el enlace»</strong> (modo <strong>Editor</strong>), copia el enlace y pégalo aquí abajo.
+              </p>
+            </div>
 
             <form onSubmit={handleCreateGoogleLinkedFile} className="space-y-3.5">
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
-                  Enlace de compartir de Google (obligatorio)
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  1. Pega aquí el enlace de compartir de Google (obligatorio)
                 </label>
                 <input
                   type="url"
@@ -7097,51 +5989,51 @@ export default function App() {
                   value={newGoogleFileUrl}
                   onChange={(e) => handleGoogleFileUrlChange(e.target.value)}
                   placeholder="https://docs.google.com/document/d/.../edit?usp=sharing"
-                  className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
-                    Nombre del archivo
+                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                    2. Nombre del archivo
                   </label>
                   <input
                     type="text"
                     required
                     value={newGoogleFileName}
                     onChange={(e) => setNewGoogleFileName(e.target.value)}
-                    placeholder="ej. Memoria_Servidor_Linux"
-                    className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
+                    placeholder="ej. Memoria del Proyecto"
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
-                    Tipo de documento
+                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                    3. Tipo de documento
                   </label>
                   <select
                     value={newGoogleFileKind}
                     onChange={(e) =>
                       setNewGoogleFileKind(e.target.value as 'docs' | 'sheets' | 'slides')
                     }
-                    className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                   >
-                    <option value="docs">Google Docs (.docx)</option>
-                    <option value="sheets">Google Sheets (.xlsx)</option>
-                    <option value="slides">Google Slides (.pptx)</option>
+                    <option value="docs">Google Docs (Word / .docx)</option>
+                    <option value="sheets">Google Sheets (Excel / .xlsx)</option>
+                    <option value="slides">Google Slides (PowerPoint / .pptx)</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
                   Responsable inicial
                 </label>
                 <select
                   value={newGoogleFileAssignee}
                   onChange={(e) => setNewGoogleFileAssignee(e.target.value)}
-                  className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                 >
                   {activeProject.authorizedUsernames.map((u) => (
                     <option key={u} value={u}>
@@ -7151,21 +6043,8 @@ export default function App() {
                 </select>
               </div>
 
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
-                  Notas / descripción breve para la IA del proyecto (opcional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={newGoogleFileNotes}
-                  onChange={(e) => setNewGoogleFileNotes(e.target.value)}
-                  placeholder="ej. Memoria principal con los apartados de instalación, VLANs y capturas."
-                  className="w-full p-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
-                />
-              </div>
-
               {newGoogleFileError && (
-                <div className="p-2.5 border border-rose-500/40 bg-rose-500/10 text-xs text-rose-300">
+                <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-xs text-[#B91C1C]">
                   {newGoogleFileError}
                 </div>
               )}
@@ -7174,15 +6053,15 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowCreateGoogleFileModal(false)}
-                  className="px-4 py-2 border border-[#2A2A35] bg-[#14141A] text-xs text-[#C4C4D0] cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] text-xs font-semibold text-[#5E5D59] hover:text-[#141413] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs cursor-pointer"
                 >
-                  Crear Archivo Vinculado
+                  Guardar documento en el proyecto
                 </button>
               </div>
             </form>
@@ -7190,45 +6069,47 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== MODAL: EDITAR / VINCULAR ENLACE COMPARTIDO DE GOOGLE ==================== */}
+      {/* ==================== MODAL: CAMBIAR / VINCULAR ENLACE COMPARTIDO DE GOOGLE ==================== */}
       {linkingDocItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-lg border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#22222A]">
-              <div className="flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-[#60A5FA]" />
-                <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white">
-                  Editar enlace compartido · «{linkingDocItem.title}»
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E4DD]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#FBEAE4] text-[#C6613F] flex items-center justify-center">
+                  <Link2 className="w-4 h-4" />
+                </div>
+                <h3 className="font-display font-semibold text-base text-[#141413]">
+                  Cambiar enlace compartido · «{linkingDocItem.title}»
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setLinkingDocItem(null)}
-                className="p-1 text-[#8E8E9E] hover:text-white cursor-pointer"
+                className="p-1 text-[#87867F] hover:text-[#141413] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3.5 border border-[#22222A] bg-[#111116] space-y-2 text-xs text-[#C4C4D0]">
-              <p className="font-semibold text-white">
-                ¿Cómo hacer que todos los compañeros puedan entrar y editar?
+            <div className="p-4 rounded-xl border border-[#E6E4DD] bg-[#FAF9F5] space-y-2 text-xs text-[#5E5D59]">
+              <p className="font-semibold text-[#141413]">
+                ¿Por qué mis compañeros no pueden entrar al archivo?
               </p>
-              <ol className="list-decimal list-inside space-y-1 text-[11px] text-[#A1A1B2] leading-relaxed">
+              <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
                 <li>
-                  Abre el documento en Google y pulsa <strong className="text-white">Compartir</strong> (arriba a la derecha).
+                  Cuando subes un archivo desde tu ordenador a Google Drive, por defecto se crea como <strong>Privado (Restringido)</strong>.
                 </li>
                 <li>
-                  Cambia <em>Acceso general</em> de <em>Restringido</em> a{' '}
-                  <strong className="text-amber-300">Cualquier persona con el enlace</strong> (permiso <strong className="text-white">Editor</strong>).
+                  Ábrelo en Google, pulsa <strong className="text-[#141413]">Compartir</strong> arriba a la derecha y cámbialo a{' '}
+                  <strong className="text-[#C6613F]">«Cualquier persona con el enlace» (Editor)</strong>.
                 </li>
                 <li>
-                  Pulsa <strong className="text-white">Copiar enlace</strong> y pégalo aquí abajo para que se actualice a todo el equipo en tiempo real.
+                  Copia el nuevo enlace que te da Google y pégalo aquí abajo para que todos tus compañeros entren directamente.
                 </li>
               </ol>
 
               {(linkingDocItem.googleDocId || linkingDocItem.googleDocUrl) && (
-                <div className="pt-1">
+                <div className="pt-2">
                   <a
                     href={buildGoogleSharingHelperUrl(
                       linkingDocItem.googleDocId || '',
@@ -7239,10 +6120,10 @@ export default function App() {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#60A5FA] hover:text-white underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C6613F] hover:underline"
                   >
-                    <ExternalLink className="w-3 h-3" />
-                    <span>Abrir «{linkingDocItem.title}» en Google para cambiar sus permisos de compartir</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Abrir «{linkingDocItem.title}» en Google ahora para cambiar sus permisos</span>
                   </a>
                 </div>
               )}
@@ -7250,8 +6131,8 @@ export default function App() {
 
             <form onSubmit={handleSaveLinkedGoogleUrl} className="space-y-3">
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
-                  Enlace de compartir de Google Docs / Sheets / Slides / Drive
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  Nuevo enlace compartido de Google Docs / Sheets / Slides / Drive
                 </label>
                 <input
                   type="text"
@@ -7259,22 +6140,22 @@ export default function App() {
                   value={linkGoogleUrlInput}
                   onChange={(e) => setLinkGoogleUrlInput(e.target.value)}
                   placeholder="https://docs.google.com/document/d/.../edit?usp=sharing"
-                  className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white focus:outline-none focus:border-white"
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                 />
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setLinkingDocItem(null)}
-                  className="px-4 py-2 border border-[#2A2A35] bg-[#14141A] text-xs text-[#C4C4D0] cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] text-xs font-semibold text-[#5E5D59] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs uppercase tracking-wider cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs cursor-pointer"
                 >
-                  Guardar enlace para el grupo
+                  Guardar enlace para todo el grupo
                 </button>
               </div>
             </form>
@@ -7284,23 +6165,22 @@ export default function App() {
 
       {/* ==================== MODAL: DESBLOQUEAR PROYECTO CON CONTRASEÑA ==================== */}
       {passwordPromptProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-sm border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#22222A]">
-              <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white">
-                Proyecto Protegido
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E4DD]">
+              <h3 className="font-display font-semibold text-base text-[#141413]">
+                Proyecto con contraseña
               </h3>
               <button
                 type="button"
                 onClick={() => setPasswordPromptProject(null)}
-                className="p-1 text-[#8E8E9E] hover:text-white cursor-pointer"
+                className="p-1 text-[#87867F] hover:text-[#141413] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#A1A1B2]">
-              Introduce la contraseña de <strong>{passwordPromptProject.name}</strong> para
-              desbloquearlo:
+            <p className="text-xs text-[#5E5D59] leading-relaxed">
+              Escribe la contraseña que puso el creador de <strong className="text-[#141413]">{passwordPromptProject.name}</strong> para unirte:
             </p>
             <form onSubmit={handleUnlockProjectWithPassword} className="space-y-3">
               <input
@@ -7309,34 +6189,34 @@ export default function App() {
                 value={projectPasswordInput}
                 onChange={(e) => setProjectPasswordInput(e.target.value)}
                 placeholder="Contraseña del proyecto"
-                className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
+                className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
               />
               {projectPasswordError && (
-                <p className="text-xs text-rose-400">{projectPasswordError}</p>
+                <p className="text-xs text-[#B91C1C] font-medium">{projectPasswordError}</p>
               )}
               <button
                 type="submit"
-                className="w-full h-10 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs cursor-pointer"
+                className="w-full h-10 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs cursor-pointer"
               >
-                Desbloquear Proyecto
+                Entrar al proyecto
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* ==================== MODAL: CREAR / EDITAR PROYECTO ==================== */}
+      {/* ==================== MODAL: CREAR / CONFIGURAR PROYECTO ==================== */}
       {showProjectModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 overflow-y-auto">
-          <div className="w-full max-w-md border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#22222A]">
-              <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white">
-                {editingProject ? 'Configurar Proyecto' : 'Nuevo Proyecto (Máx. 5 Gratis)'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="w-full max-w-md rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E4DD]">
+              <h3 className="font-display font-semibold text-lg text-[#141413]">
+                {editingProject ? 'Invitar compañeros y configurar proyecto' : 'Crear nuevo proyecto'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowProjectModal(false)}
-                className="p-1 text-[#8E8E9E] hover:text-white cursor-pointer"
+                className="p-1 text-[#87867F] hover:text-[#141413] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -7344,7 +6224,7 @@ export default function App() {
 
             <form onSubmit={handleSaveProject} className="space-y-3.5">
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
                   Nombre del proyecto
                 </label>
                 <input
@@ -7352,42 +6232,45 @@ export default function App() {
                   required
                   value={projName}
                   onChange={(e) => setProjName(e.target.value)}
-                  className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
+                  placeholder="ej. Práctica Redes Linux"
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
+                  <label className="block text-xs font-semibold text-[#141413] mb-1">
                     Asignatura
                   </label>
                   <input
                     type="text"
                     value={projSubject}
                     onChange={(e) => setProjSubject(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
+                    placeholder="ej. Sistemas Operativos"
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
+                  <label className="block text-xs font-semibold text-[#141413] mb-1">
                     Fecha de entrega
                   </label>
                   <input
                     type="date"
                     value={projDueDate}
                     onChange={(e) => setProjDueDate(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1">
-                  Descripción
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  Descripción breve
                 </label>
                 <textarea
                   rows={2}
                   value={projDesc}
                   onChange={(e) => setProjDesc(e.target.value)}
-                  className="w-full p-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
+                  placeholder="¿De qué trata el trabajo?"
+                  className="w-full p-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                 />
               </div>
               <UserInvitePicker
@@ -7427,26 +6310,27 @@ export default function App() {
                 }
               />
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[#A1A1B2] mb-1 inline-flex items-center gap-1.5">
-                  <GitBranch className="w-3.5 h-3.5 text-[#60A5FA]" />
-                  <span>Repositorio público de GitHub (opcional)</span>
+                <label className="block text-xs font-semibold text-[#141413] mb-1 inline-flex items-center gap-1.5">
+                  <GitBranch className="w-3.5 h-3.5 text-[#C6613F]" />
+                  <span>Repositorio de GitHub (opcional)</span>
                 </label>
                 <input
                   type="url"
                   value={projGithubUrl}
                   onChange={(e) => setProjGithubUrl(e.target.value)}
                   placeholder="https://github.com/usuario/repositorio"
-                  className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] font-mono text-xs text-white"
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] font-mono text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                 />
               </div>
               <div className="flex items-center justify-between pt-1">
-                <label className="text-xs text-[#C4C4D0] flex items-center gap-2">
+                <label className="text-xs text-[#5E5D59] flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={projHasPassword}
                     onChange={(e) => setProjHasPassword(e.target.checked)}
+                    className="accent-[#D97757]"
                   />
-                  <span>Proteger con contraseña para no autorizados</span>
+                  <span>Pedir contraseña a quien quiera unirse sin invitación</span>
                 </label>
               </div>
               {projHasPassword && (
@@ -7454,23 +6338,23 @@ export default function App() {
                   type="text"
                   value={projPassword}
                   onChange={(e) => setProjPassword(e.target.value)}
-                  placeholder="Contraseña del proyecto"
-                  className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
+                  placeholder="Escribe una contraseña para el proyecto"
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                 />
               )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowProjectModal(false)}
-                  className="px-4 py-2 border border-[#2A2A35] bg-[#14141A] text-xs text-[#C4C4D0] cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] text-xs font-semibold text-[#5E5D59] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs cursor-pointer"
                 >
-                  Guardar Proyecto
+                  Guardar proyecto
                 </button>
               </div>
             </form>
@@ -7480,10 +6364,10 @@ export default function App() {
 
       {/* ==================== MODAL: NUEVA CARPETA ==================== */}
       {showFolderModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-sm border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
-            <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white pb-2 border-b border-[#22222A]">
-              Crear Nueva Carpeta
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-4 shadow-2xl">
+            <h3 className="font-display font-semibold text-base text-[#141413] pb-2 border-b border-[#E6E4DD]">
+              Crear nueva carpeta
             </h3>
             <form onSubmit={handleCreateFolder} className="space-y-3">
               <input
@@ -7491,22 +6375,22 @@ export default function App() {
                 required
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
-                placeholder="Nombre de la carpeta"
-                className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
+                placeholder="Nombre de la carpeta (ej. Capturas o Documentación)"
+                className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowFolderModal(false)}
-                  className="px-4 py-2 border border-[#2A2A35] bg-[#14141A] text-xs text-[#C4C4D0] cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] text-xs font-semibold text-[#5E5D59] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs cursor-pointer"
                 >
-                  Crear Carpeta
+                  Crear carpeta
                 </button>
               </div>
             </form>
@@ -7516,60 +6400,80 @@ export default function App() {
 
       {/* ==================== MODAL: NUEVA TAREA ==================== */}
       {showTaskModal && activeProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-md border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
-            <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white pb-2 border-b border-[#22222A]">
-              Asignar Nueva Tarea
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-4 shadow-2xl">
+            <h3 className="font-display font-semibold text-base text-[#141413] pb-2 border-b border-[#E6E4DD]">
+              Añadir nueva tarea al proyecto
             </h3>
-            <form onSubmit={handleCreateTask} className="space-y-3">
-              <input
-                type="text"
-                required
-                value={newTaskTitle}
-                onChange={(e) => setNewTaskTitle(e.target.value)}
-                placeholder="Título de la tarea"
-                className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
-              />
-              <textarea
-                rows={2}
-                value={newTaskDesc}
-                onChange={(e) => setNewTaskDesc(e.target.value)}
-                placeholder="Descripción o detalles técnicos"
-                className="w-full p-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <select
-                  value={newTaskAssignee}
-                  onChange={(e) => setNewTaskAssignee(e.target.value)}
-                  className="h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
-                >
-                  <option value="all">Todo el equipo (Tarea grupal)</option>
-                  {activeProject.authorizedUsernames.map((u) => (
-                    <option key={u} value={u}>
-                      @{u}
-                    </option>
-                  ))}
-                </select>
+            <form onSubmit={handleCreateTask} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  ¿Qué hay que hacer?
+                </label>
                 <input
-                  type="date"
-                  value={newTaskDueDate}
-                  onChange={(e) => setNewTaskDueDate(e.target.value)}
-                  className="h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
+                  type="text"
+                  required
+                  value={newTaskTitle}
+                  onChange={(e) => setNewTaskTitle(e.target.value)}
+                  placeholder="ej. Redactar apartado de instalación del servidor"
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  Detalles adicionales (opcional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={newTaskDesc}
+                  onChange={(e) => setNewTaskDesc(e.target.value)}
+                  placeholder="Explica brevemente qué incluye esta tarea..."
+                  className="w-full p-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                    ¿Para quién es?
+                  </label>
+                  <select
+                    value={newTaskAssignee}
+                    onChange={(e) => setNewTaskAssignee(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
+                  >
+                    <option value="all">Todo el equipo (Tarea grupal)</option>
+                    {activeProject.authorizedUsernames.map((u) => (
+                      <option key={u} value={u}>
+                        Solo @{u}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                    Fecha límite
+                  </label>
+                  <input
+                    type="date"
+                    value={newTaskDueDate}
+                    onChange={(e) => setNewTaskDueDate(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
+                  />
+                </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowTaskModal(false)}
-                  className="px-4 py-2 border border-[#2A2A35] bg-[#14141A] text-xs text-[#C4C4D0] cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] text-xs font-semibold text-[#5E5D59] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs cursor-pointer"
                 >
-                  Guardar Tarea
+                  Guardar tarea
                 </button>
               </div>
             </form>
@@ -7577,33 +6481,43 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== MODAL: NUEVO ANUNCIO ==================== */}
+      {/* ==================== MODAL: NUEVO AVISO ==================== */}
       {showNoticeModal && activeProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-md border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
-            <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white pb-2 border-b border-[#22222A]">
-              Publicar Anuncio en el Tablón
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-4 shadow-2xl">
+            <h3 className="font-display font-semibold text-base text-[#141413] pb-2 border-b border-[#E6E4DD]">
+              Publicar aviso en el tablón
             </h3>
-            <form onSubmit={handleCreateNotice} className="space-y-3">
-              <input
-                type="text"
-                required
-                value={newNoticeTitle}
-                onChange={(e) => setNewNoticeTitle(e.target.value)}
-                placeholder="Título del aviso"
-                className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
-              />
-              <textarea
-                rows={3}
-                required
-                value={newNoticeMessage}
-                onChange={(e) => setNewNoticeMessage(e.target.value)}
-                placeholder="Mensaje para el grupo... Usa @usuario para notificar a un compañero"
-                className="w-full p-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
-              />
+            <form onSubmit={handleCreateNotice} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  Título del aviso
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newNoticeTitle}
+                  onChange={(e) => setNewNoticeTitle(e.target.value)}
+                  placeholder="ej. Reunión mañana a las 17:00"
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  Mensaje
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={newNoticeMessage}
+                  onChange={(e) => setNewNoticeMessage(e.target.value)}
+                  placeholder="Escribe el mensaje para tu grupo..."
+                  className="w-full p-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
+                />
+              </div>
               {activeProject.authorizedUsernames.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-[10px] uppercase text-[#7E7E8E]">Mencionar:</span>
+                  <span className="text-[11px] font-medium text-[#87867F]">Mencionar a:</span>
                   {activeProject.authorizedUsernames.map((u) => (
                     <button
                       key={u}
@@ -7613,35 +6527,40 @@ export default function App() {
                           prev.trim().length > 0 ? `${prev.trimEnd()} @${u} ` : `@${u} `
                         )
                       }
-                      className="px-2 py-0.5 border border-[#2A2A35] bg-[#14141A] hover:border-[#60A5FA] font-mono text-[10px] text-[#60A5FA] cursor-pointer"
+                      className="px-2.5 py-0.5 rounded-md border border-[#DEDAD0] bg-[#FAF9F5] hover:border-[#D97757] text-[11px] font-semibold text-[#C6613F] cursor-pointer"
                     >
                       @{u}
                     </button>
                   ))}
                 </div>
               )}
-              <select
-                value={newNoticePriority}
-                onChange={(e) => setNewNoticePriority(e.target.value as NoticePriority)}
-                className="w-full h-10 px-3 bg-[#09090B] border border-[#2A2A35] text-xs text-white"
-              >
-                <option value="normal">Prioridad Normal</option>
-                <option value="important">Importante</option>
-                <option value="urgent">Urgente</option>
-              </select>
+              <div>
+                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  Importancia
+                </label>
+                <select
+                  value={newNoticePriority}
+                  onChange={(e) => setNewNoticePriority(e.target.value as NoticePriority)}
+                  className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#DEDAD0] text-xs text-[#141413] focus:outline-none focus:border-[#D97757]"
+                >
+                  <option value="normal">Aviso normal</option>
+                  <option value="important">Importante</option>
+                  <option value="urgent">Urgente</option>
+                </select>
+              </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowNoticeModal(false)}
-                  className="px-4 py-2 border border-[#2A2A35] bg-[#14141A] text-xs text-[#C4C4D0] cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] text-xs font-semibold text-[#5E5D59] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-white hover:bg-zinc-200 text-[#09090B] font-semibold text-xs cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#D97757] hover:bg-[#C6613F] text-white font-semibold text-xs cursor-pointer"
                 >
-                  Publicar Aviso
+                  Publicar aviso
                 </button>
               </div>
             </form>
@@ -7679,63 +6598,6 @@ export default function App() {
         />
       )}
 
-      {/* ==================== WEB ONLY: COMPACT NOTICE IF .EXE IS NOT LINKED YET ==================== */}
-      {!isTauriDesktopApp() && showInstallerPendingModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowInstallerPendingModal(false);
-          }}
-        >
-          <div className="w-full max-w-md rounded-2xl border border-[#24242E] bg-[#0E0E12] p-6 text-[#F4F4F6] shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <BrandLogo size={28} />
-                <div>
-                  <h3 className="text-sm font-semibold text-white">
-                    Falta publicar el archivo .exe en GitHub
-                  </h3>
-                  <p className="text-[11px] text-[#8E8E9E]">
-                    El instalador se compila gratis en Windows mediante GitHub Actions
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowInstallerPendingModal(false)}
-                className="rounded-lg border border-[#22222A] p-1.5 text-[#8E8E9E] hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <ol className="space-y-2 text-xs text-[#C8C8D4] leading-relaxed">
-              <li>
-                1. Sube este proyecto a tu repositorio de GitHub y abre{' '}
-                <strong className="text-white">Actions -&gt; Build Windows Desktop App -&gt; Run workflow</strong>.
-              </li>
-              <li>
-                2. Se generara automaticamente la Release con{' '}
-                <span className="font-mono text-[#60A5FA]">Proyectos-Nebrija-Setup-Windows.exe</span>.
-              </li>
-              <li>
-                3. Pega la URL de descarga del .exe en Vercel como variable{' '}
-                <span className="font-mono text-[#60A5FA]">VITE_WINDOWS_INSTALLER_URL</span> (o guardalo en{' '}
-                <span className="font-mono text-white">public/downloads/</span>) para que este boton lo descargue directo con 1 clic.
-              </li>
-            </ol>
-            <div className="flex justify-end pt-1">
-              <button
-                type="button"
-                onClick={() => setShowInstallerPendingModal(false)}
-                className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-xs font-semibold text-white cursor-pointer"
-              >
-                Entendido
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ==================== BUILT-IN CODE / MARKDOWN / .ZIP VIEWER MODAL ==================== */}
       <CodeMarkdownViewerModal
         docItem={viewerDocItem}
@@ -7744,27 +6606,27 @@ export default function App() {
 
       {/* ==================== CONFIRMATION DIALOG ==================== */}
       {confirmDialog.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-sm border border-[#2E2E3A] bg-[#0E0E12] p-6 space-y-4">
-            <h3 className="font-display font-bold text-sm uppercase tracking-wider text-white pb-2 border-b border-[#22222A]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-[#DEDAD0] bg-white p-6 space-y-4 shadow-2xl">
+            <h3 className="font-display font-semibold text-base text-[#141413] pb-2 border-b border-[#E6E4DD]">
               {confirmDialog.title}
             </h3>
-            <p className="text-xs text-[#A1A1B2] leading-relaxed">{confirmDialog.description}</p>
+            <p className="text-xs text-[#5E5D59] leading-relaxed">{confirmDialog.description}</p>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setConfirmDialog((prev) => ({ ...prev, isOpen: false }))}
-                className="px-4 py-2 border border-[#2A2A35] bg-[#14141A] text-xs text-[#C4C4D0] cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] text-xs font-semibold text-[#5E5D59] cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={() => confirmDialog.onConfirm()}
-                className={`px-4 py-2 font-semibold text-xs cursor-pointer ${
+                className={`px-4 py-2 rounded-xl font-semibold text-xs cursor-pointer ${
                   confirmDialog.isDanger
-                    ? 'bg-rose-500 text-white'
-                    : 'bg-white text-[#09090B]'
+                    ? 'bg-[#B91C1C] hover:bg-red-800 text-white'
+                    : 'bg-[#D97757] hover:bg-[#C6613F] text-white'
                 }`}
               >
                 {confirmDialog.confirmLabel}
@@ -7776,3 +6638,4 @@ export default function App() {
     </div>
   );
 }
+
